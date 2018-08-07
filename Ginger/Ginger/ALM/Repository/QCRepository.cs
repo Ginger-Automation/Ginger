@@ -79,6 +79,26 @@ namespace Ginger.ALM.Repository
             return (string)win.ShowAsWindow(eWindowShowStyle.Dialog);
         }
 
+        public override List<string> GetTestLabExplorer(string path)
+        {
+            return QCConnect.GetTestLabExplorer(path);
+        }
+
+        public override List<QCTestSetSummary> GetTestSetExplorer(string path)
+        {
+            return QCConnect.GetTestSetExplorer(path);
+        }
+
+        public override QCTestSetSummary GetTSRunStatus(QCTestSetSummary tsItem)
+        {
+            return QCConnect.GetTSRunStatus(tsItem);
+        }
+
+        public override List<string> GetTestPlanExplorer(string path)
+        {
+            return QCConnect.GetTestPlanExplorer(path);
+        }
+
         #endregion General
 
         #region Import From QC
