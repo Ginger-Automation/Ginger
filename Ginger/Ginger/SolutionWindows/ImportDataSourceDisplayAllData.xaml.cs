@@ -16,11 +16,8 @@ limitations under the License.
 */
 #endregion
 
-using Amdocs.Ginger.Common;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.IO;
 using GingerCore;
 using GingerCore.DataSource;
 using System.Reflection;
@@ -30,13 +27,9 @@ using System.Collections.Generic;
 using System;
 using System.Text;
 using Ginger.SolutionWindows.TreeViewItems;
-using Amdocs.Ginger.ValidationRules;
-using System.Windows.Media;
-using System.Windows.Data;
-using GingerWPF;
 using GingerWPF.WizardLib;
 
-namespace Ginger.DataSource
+namespace Ginger.SolutionWindows
 {
     /// <summary>
     /// Interaction logic for ImportDataSourceDisplayAllData.xaml
@@ -58,6 +51,37 @@ namespace Ginger.DataSource
         public string SheetName { get; set; }
 
         /// <summary>
+        /// Gets sets the HeadingRow
+        /// </summary>
+        public bool HeadingRow
+        {
+            get
+            {
+                return Convert.ToBoolean(chkHeadingRow.IsChecked);
+            }
+        }
+
+        /// <summary>
+        /// This method is default wizard action event
+        /// </summary>
+        /// <param name="WizardEventArgs"></param>
+        public void WizardEvent(WizardEventArgs mWizardEventArgs)
+        {
+            switch (mWizardEventArgs.EventType)
+            {
+                case EventType.Init:
+                    break;
+                case EventType.Active:
+                    Path = ((ImportDataSourceBrowseFile)(mWizardEventArgs.Wizard.Pages[1].Page)).Path;
+                    SheetName = ((ImportDataSourceSheetSelection)(mWizardEventArgs.Wizard.Pages[2].Page)).SheetName;
+
+                    impParams.ExcelFileName = Path;
+                    impParams.ExcelSheetName = SheetName;
+                    break;
+            }
+        }
+
+        /// <summary>
         /// Constrtuctor for ImportDataSourceDisplayAllData class
         /// </summary>
         public ImportDataSourceDisplayAllData()
@@ -76,8 +100,7 @@ namespace Ginger.DataSource
             try
             {
                 xExcelFileStackPanel.Visibility = Visibility.Visible;
-                xExcelDataGridDockPanel.Visibility = Visibility.Collapsed;
-                xExcelViewDataButton.Visibility = Visibility.Collapsed;
+                xExcelViewDataButton.Visibility = Visibility.Visible;
                 xExcelGridSplitter.Visibility = Visibility.Collapsed;
             }
             catch (System.Exception ex)
@@ -94,15 +117,18 @@ namespace Ginger.DataSource
         private void xExcelViewDataButton_Click(object sender, RoutedEventArgs e)
         {
             try
-            {
+            {              
                 ExcelImportData = impParams.GetExcelAllSheetData(SheetName, Convert.ToBoolean(chkHeadingRow.IsChecked));
                 if (ExcelImportData != null && ExcelImportData.Tables.Count >= 1)
                 {
-                    if (ExcelImportData.Tables.Count == 1)
+                    _tabItems = new List<TabItem>();
+                    foreach (DataTable dt in ExcelImportData.Tables)
                     {
-                        xExcelDataGrid.ItemsSource = ExcelImportData.Tables[0].AsDataView();
-                        xExcelDataGridDockPanel.Visibility = Visibility.Visible; 
+                        AddTabItem(dt.TableName, dt);
                     }
+                    // bind tab control
+                    tabDynamic.DataContext = _tabItems;
+                    tabDynamic.SelectedIndex = 0;
                 }
             }
             catch (System.Exception ex)
@@ -110,7 +136,29 @@ namespace Ginger.DataSource
                 Reporter.ToLog(eLogLevel.ERROR, $"Method - {MethodBase.GetCurrentMethod().Name}, Error - {ex.Message}");
             }
         }
-        
+
+        private List<TabItem> _tabItems;
+        /// <summary>
+        /// This method will return the tab
+        /// </summary>
+        /// <returns></returns>
+        private TabItem AddTabItem(string name, DataTable dt)
+        {
+            int count = _tabItems.Count;
+
+            // create new tab item
+            TabItem tab = new TabItem();
+            tab.Header = string.Format("{0}", name);
+            tab.Name = string.Format("{0}", name);
+
+            var stackPanel = new StackPanel();
+            stackPanel.Children.Add(new GridPage() { ExcelData = dt });
+            tab.Content = stackPanel;
+
+            _tabItems.Add(tab);
+            return tab;
+        }
+
         /// <summary>
         /// This method is used to get the columnList for exporting the parameters to datasource
         /// </summary>
@@ -200,18 +248,7 @@ namespace Ginger.DataSource
             }
             return fileName;
         }
-        
-        public void WizardEvent(WizardEventArgs WizardEventArgs)
-        {
-            switch (WizardEventArgs.EventType)
-            {
-                case EventType.Init:
-                    break;
-                case EventType.Active:
-                    break;
-            }
-        }
-
+               
         /// <summary>
         /// This method is used to cehck whether alternate page is required to load
         /// </summary>
