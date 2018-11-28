@@ -422,26 +422,7 @@ namespace Ginger.Reports
                 return list;
             }
         }
-        
-        public BitmapSource Convert(System.Drawing.Bitmap bitmap)
-        {            
-            //TODO: can try to play with this params to reduce size
-            var bitmapData = bitmap.LockBits(
-                new System.Drawing.Rectangle(0, 0, bitmap.Width, bitmap.Height),
-                System.Drawing.Imaging.ImageLockMode.ReadOnly, bitmap.PixelFormat);
-            try
-            {
-                var bitmapSource = BitmapSource.Create(
-                    bitmapData.Width, bitmapData.Height, bitmap.HorizontalResolution, bitmap.VerticalResolution, PixelFormats.Bgr32, BitmapPalettes.WebPalette,
-                    bitmapData.Scan0, bitmapData.Stride * bitmapData.Height, bitmapData.Stride);
-
-                return bitmapSource;
-            }
-            finally
-            {
-                bitmap.UnlockBits(bitmapData);
-            }
-        }
+    
         
         private string GetValueForDriverWithoutDescrypting(string value)
         {
