@@ -6,5 +6,6 @@ namespace Amdocs.Ginger.Common.InterfacesLib
 {
     public interface IDataSourceBase
     {
+
     }
 }
