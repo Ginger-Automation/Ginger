@@ -4,7 +4,8 @@ using System.Text;
 
 namespace Amdocs.Ginger.Common.InterfacesLib
 {
-   public interface IAgent
+    public interface IAgent
     {
+        object Name { get; set; }
     }
 }
