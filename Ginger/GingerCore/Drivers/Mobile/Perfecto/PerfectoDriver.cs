@@ -168,6 +168,20 @@ namespace GingerCore.Drivers.Mobile.Perfecto
             if (!string.IsNullOrEmpty(Perfecto_Token))
             {
                 capabilities.SetCapability("securityToken", Perfecto_Token);
+                //Proxy p = new Proxy();
+                //p.Kind = ProxyKind.Manual;
+                ////p.ProxyAutoConfigUrl = "http://wpad/wpad.dat";
+                //p.HttpProxy = "proxy.example.com:8080";
+                //p.SocksProxy = "proxy.example.com:8080";
+                //p.SslProxy = "proxy.example.com:8080";
+
+                System.Environment.SetEnvironmentVariable("http.proxyHost", "proxy.example.com");
+                System.Environment.SetEnvironmentVariable("http.proxyPort", "8080");
+                System.Environment.SetEnvironmentVariable("https.proxyHost", "proxy.example.com");
+                System.Environment.SetEnvironmentVariable("https.proxyPort", "8080");
+
+
+
             }
             else
             {
@@ -202,24 +216,18 @@ namespace GingerCore.Drivers.Mobile.Perfecto
             if (!string.IsNullOrEmpty(Perfecto_Token))
             {
                 driverOptions.AddAdditionalCapability("securityToken", Perfecto_Token);
-                //Proxy p = new Proxy();
-                //p.Kind = ProxyKind.Manual;
-                ////p.ProxyAutoConfigUrl = "http://wpad/wpad.dat";
-                //p.HttpProxy = "proxy.example.com:8080";
-                //p.SocksProxy = "proxy.example.com:8080";
-                //p.SslProxy = "proxy.example.com:8080";
-                //driverOptions.Proxy = p;
-                //System.Environment.SetEnvironmentVariable("http.proxyHost", "proxy.example.com");
+                Proxy p = new Proxy();
+                p.Kind = ProxyKind.Manual;
+                //p.ProxyAutoConfigUrl = "http://wpad/wpad.dat";
+                p.HttpProxy = "proxy.example.com:8080";
+                p.SocksProxy = "proxy.example.com:8080";
+                p.SslProxy = "proxy.example.com:8080";
+                driverOptions.Proxy = p;
 
-                //System.getProperties().put("http.proxyHost", "proxy.example.com");
-                //System.getProperties().put("http.proxyPort", "8080");
-                //System.getProperties().put("https.proxyHost", "proxy.example.com");
-                //System.getProperties().put("https.proxyPort", "8080");
-
-                //System.Environment.SetEnvironmentVariable("http.proxyHost", "proxy.example.com");
-                //System.Environment.SetEnvironmentVariable("http.proxyPort", "8080");
-                //System.Environment.SetEnvironmentVariable("https.proxyHost", "proxy.example.com");
-                //System.Environment.SetEnvironmentVariable("https.proxyPort", "8080");
+                System.Environment.SetEnvironmentVariable("http.proxyHost", "proxy.example.com");
+                System.Environment.SetEnvironmentVariable("http.proxyPort", "8080");
+                System.Environment.SetEnvironmentVariable("https.proxyHost", "proxy.example.com");
+                System.Environment.SetEnvironmentVariable("https.proxyPort", "8080");
 
             }
             else
