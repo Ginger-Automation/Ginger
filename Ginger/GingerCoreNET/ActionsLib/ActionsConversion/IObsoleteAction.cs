@@ -1,6 +1,6 @@
 #region License
 /*
-Copyright © 2014-2018 European Support Limited
+Copyright © 2014-2019 European Support Limited
 
 Licensed under the Apache License, Version 2.0 (the "License")
 you may not use this file except in compliance with the License.
@@ -16,10 +16,11 @@ limitations under the License.
 */
 #endregion
 
+using GingerCore.Actions;
 using GingerCoreNET.SolutionRepositoryLib.RepositoryObjectsLib.PlatformsLib;
 using System;
 
-namespace GingerCore.Actions.Common
+namespace Amdocs.Ginger.CoreNET
 {
     // Action can implement when the action is old and should not be used
     // it cause the action to be removed from add action window
