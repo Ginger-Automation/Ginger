@@ -6,7 +6,7 @@ namespace Amdocs.Ginger.CoreNET.Run.ExecutionSummary
 {
     public class Runners
     {
-        public int Count { get; set; }
+        public int Total { get; set; }
         public bool Parallel { get; set; }
     }
 }
