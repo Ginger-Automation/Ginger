@@ -1,25 +1,34 @@
 ﻿using amdocs.ginger.GingerCoreNET;
-using Amdocs.Ginger.CoreNET.Execution;
 using Amdocs.Ginger.CoreNET.LiteDBFolder;
 using LiteDB;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
-using System.Web;
+using System.Linq;
+using Amdocs.Ginger.CoreNET.Execution;
 
-namespace Ginger.Logger
+namespace Amdocs.Ginger.CoreNET.Logger
 {
-    internal class WebReportGenerator
+    public class WebReportGenerator
     {
-        public bool RunNewHtmlReport(string runSetGuid = null, WebReportFilter openObject = null)
+        private string browserPath = "chrome.exe";
+        public WebReportGenerator()
+        {
+
+        }
+
+        public WebReportGenerator(string browserNewPath)
+        {
+            this.browserPath = browserNewPath;
+        }
+
+        public bool RunNewHtmlReport(string runSetGuid = null, WebReportFilter openObject = null, bool shouldDisplayReport = true)
         {
             bool response = false;
             try
             {
-                string clientAppFolderPath = Path.Combine(WorkSpace.Instance.LocalUserApplicationDataFolderPath, "Reports\\Ginger-Web-Client");
+                string clientAppFolderPath = Path.Combine(WorkSpace.Instance.LocalUserApplicationDataFolderPath, "Reports","Ginger-Web-Client");
                 if (!Directory.Exists(clientAppFolderPath))
                     return false;
                 DeleteFoldersData(Path.Combine(clientAppFolderPath, "assets", "Execution_Data"));
@@ -36,7 +45,7 @@ namespace Ginger.Logger
                 LiteDbRunSet lightDbRunSet = filterData.Last();
                 PopulateMissingFields(lightDbRunSet, clientAppFolderPath);
                 string json = Newtonsoft.Json.JsonConvert.SerializeObject(filterData.Last());
-                response = RunClientApp(json, clientAppFolderPath, openObject);
+                response = RunClientApp(json, clientAppFolderPath, openObject, shouldDisplayReport);
             }
             catch (Exception ex)
             {
@@ -46,7 +55,7 @@ namespace Ginger.Logger
 
         }
 
-        private bool RunClientApp(string json, string clientAppFolderPath, WebReportFilter openObject)
+        private bool RunClientApp(string json, string clientAppFolderPath, WebReportFilter openObject, bool shouldDisplayReport)
         {
             bool response = false;
 
@@ -63,9 +72,13 @@ namespace Ginger.Logger
                     pageDataSb.Append("#/?Routed_Guid=");
                     pageDataSb.Append(openObject.Guid);
                 }
-                string taskCommand = $"\"{pageDataSb.ToString()}\" --allow-file-access-from-files";
-                System.IO.File.WriteAllText(Path.Combine(clientAppFolderPath, "assets\\Execution_Data\\executiondata.js"), json);
-                System.Diagnostics.Process.Start("chrome", taskCommand);
+                string taskCommand = $"\"{pageDataSb.ToString()}\"";
+                System.IO.File.WriteAllText(Path.Combine(clientAppFolderPath, "assets","Execution_Data","executiondata.js"), json);
+                if (shouldDisplayReport)
+                {
+                    System.Diagnostics.Process.Start(@browserPath, taskCommand);
+                    System.Diagnostics.Process.Start(clientAppFolderPath);
+                }
                 response = true;
             }
             catch (Exception ec)
@@ -74,8 +87,8 @@ namespace Ginger.Logger
             }
             return response;
         }
-
-        private void DeleteFoldersData(string clientAppFolderPath)
+        
+        public void DeleteFoldersData(string clientAppFolderPath)
         {
             DirectoryInfo dir = new DirectoryInfo(clientAppFolderPath);
             foreach (FileInfo fi in dir.GetFiles())
@@ -154,4 +167,5 @@ namespace Ginger.Logger
         }
 
     }
+
 }
