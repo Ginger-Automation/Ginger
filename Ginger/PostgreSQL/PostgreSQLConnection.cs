@@ -3,6 +3,7 @@ using GingerCore;
 using Npgsql;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Data.Common;
 using System.Linq;
 
@@ -85,33 +86,209 @@ namespace PostgreSQL
 
         public List<object> DBQuery(string Query)
         {
-            throw new NotImplementedException();
+            List<string> Headers = new List<string>();
+            List<List<string>> Records = new List<List<string>>();
+            bool IsConnected = false;
+            List<object> ReturnList = new List<object>();
+
+            DbDataReader reader = null;
+            try
+            {
+                if (oConn == null)
+                    IsConnected = OpenConnection(KeyvalParamatersList);
+                if (IsConnected || oConn != null)
+                {
+                    DbCommand command = oConn.CreateCommand();
+                    command.CommandText = Query;
+                   
+                    // Retrieve the data.
+                    reader = command.ExecuteReader();
+
+                    // Create columns headers
+                    for (int i = 0; i < reader.FieldCount; i++)
+                    {
+                        Headers.Add(reader.GetName(i));
+                    }
+
+                    while (reader.Read())
+                    {
+
+                        List<string> record = new List<string>();
+                        for (int i = 0; i < reader.FieldCount; i++)
+                        {
+                            record.Add(reader[i].ToString());
+                        }
+                        Records.Add(record);
+                    }
+
+                    ReturnList.Add(Headers);
+                    ReturnList.Add(Records);
+                }
+            }
+            catch (Exception e)
+            {
+                Reporter.ToLog(eLogLevel.ERROR, "Failed to execute query:" + Query, e);
+                throw e;
+            }
+            finally
+            {
+                if (reader != null)
+                    reader.Close();
+            }
+            return ReturnList; 
         }
 
         public int GetRecordCount(string Query)
         {
-            throw new NotImplementedException();
+            string sql = "SELECT COUNT(1) FROM " + Query;
+
+            String rc = null;
+            DbDataReader reader = null;
+            if (OpenConnection(KeyvalParamatersList))
+            {
+                try
+                {
+                    DbCommand command = oConn.CreateCommand();
+                    command.CommandText = sql;
+                   
+                    // Retrieve the data.
+                    reader = command.ExecuteReader();
+                    while (reader.Read())
+                    {
+                        rc = reader[0].ToString();
+                        break; // We read only first row = count of records
+                    }
+                }
+                catch (Exception e)
+                {
+                    Reporter.ToLog(eLogLevel.ERROR, "Failed to execute query:" + sql, e);
+                    throw e;
+                }
+                finally
+                {
+                    reader.Close();
+                }
+            }
+
+            return int.Parse(rc);
         }
 
         public string GetSingleValue(string Table, string Column, string Where)
         {
-            throw new NotImplementedException();
+            string sql = "SELECT {0} FROM {1} WHERE {2}";
+            sql = String.Format(sql, Column, Table, Where);
+            String rc = null;
+            DbDataReader reader = null;
+            if (OpenConnection(KeyvalParamatersList))
+            {
+                try
+                {
+                    DbCommand command = oConn.CreateCommand();
+                    command.CommandText = sql;
+                   
+                    // Retrieve the data.
+                    reader = command.ExecuteReader();
+                    while (reader.Read())
+                    {
+                        rc = reader[0].ToString();
+                        break; // We read only first row
+                    }
+                }
+                catch (Exception e)
+                {
+                    throw e;
+                }
+                finally
+                {
+                    reader.Close();
+                }
+            }
+            return rc;
         }
 
         public List<string> GetTablesColumns(string table)
         {
-            throw new NotImplementedException();
+            DbDataReader reader = null;
+            List<string> rc = new List<string>() { "" };
+            if ((oConn == null || string.IsNullOrEmpty(table)))
+            {
+                return rc;
+            }
+            try
+            {
+                DbCommand command = oConn.CreateCommand();
+                // Do select with zero records
+                command.CommandText = "select * from " + table + " where 1 = 0";
+                command.CommandType = CommandType.Text;
+
+                reader = command.ExecuteReader();
+                // Get the schema and read the cols
+                DataTable schemaTable = reader.GetSchemaTable();
+                foreach (DataRow row in schemaTable.Rows)
+                {
+                    string ColName = (string)row[0];
+                    rc.Add(ColName);
+                }
+            }
+            catch (Exception e)
+            {
+                Reporter.ToLog(eLogLevel.ERROR, "", e);
+                //Reporter.ToUser(eUserMsgKey.DbTableError, "table columns", e.Message);
+                throw (e);
+            }
+            finally
+            {
+                reader.Close();
+
+            }
+            return rc;
         }
 
         public List<string> GetTablesList(string Name = null)
         {
-            throw new NotImplementedException();
+            List<string> rc = new List<string>() { "" };
+            DataTable table = oConn.GetSchema("Tables");
+            string tableName = "";
+            foreach (DataRow row in table.Rows)
+            {
+                tableName = (string)row[2];
+            }
+            rc.Add(tableName);
+            return rc;
         }
 
-        
         public string RunUpdateCommand(string updateCmd, bool commit = true)
         {
-            throw new NotImplementedException();
+            string result = "";
+          
+            using (DbCommand command = oConn.CreateCommand())
+            {
+                try
+                {
+                    if (commit)
+                    {
+                        tran = oConn.BeginTransaction();
+                        // to Command object for a pending local transaction
+                        command.Connection = oConn;
+                        command.Transaction = tran;
+                    }
+                    command.CommandText = updateCmd;
+                    command.CommandType = CommandType.Text;
+
+                    result = command.ExecuteNonQuery().ToString();
+                    if (commit)
+                    {
+                        tran.Commit();
+                    }
+                }
+                catch (Exception e)
+                {
+                    tran.Rollback();
+                    Reporter.ToLog(eLogLevel.ERROR, "Commit failed for:" + updateCmd, e);
+                    throw e;
+                }
+            }
+            return result;
         }
     }
 }
