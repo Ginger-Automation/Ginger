@@ -1,6 +1,6 @@
 ﻿#region License
 /*
-Copyright © 2014-2019 European Support Limited
+Copyright © 2014-2020 European Support Limited
 
 Licensed under the Apache License, Version 2.0 (the "License")
 you may not use this file except in compliance with the License.
@@ -16,25 +16,21 @@ limitations under the License.
 */
 #endregion
 
-using System.Xml.Serialization;
-
 namespace Amdocs.Ginger.CoreNET.RunLib.DynamicExecutionLib
 {
-    public class SmtpDetails
+    public class MailReport : AddRunsetOperation
     {
-        [XmlAttribute]
-        public string Server { get; set; }
+        public string MailFrom { get; set; }
+        public string MailTo { get; set; }
+        public string MailCC { get; set; }
 
-        [XmlAttribute]
-        public string Port { get; set; }
+        public string Subject { get; set; }
+        public string Comments { get; set; }
 
-        [XmlAttribute]
-        public string User { get; set; }
+        public bool SendViaOutlook { get; set; }
 
-        [XmlAttribute]
-        public string Password { get; set; }
+        public SmtpDetails SmtpDetails { get; set; }
 
-        [XmlAttribute]
-        public string EnableSSL { get; set; }
+        public bool IncludeAttachmentReport { get; set; } = true;
     }
 }

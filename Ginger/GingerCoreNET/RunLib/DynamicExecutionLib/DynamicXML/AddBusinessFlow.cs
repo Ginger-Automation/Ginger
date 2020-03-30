@@ -1,6 +1,6 @@
-﻿#region License
+#region License
 /*
-Copyright © 2014-2019 European Support Limited
+Copyright © 2014-2020 European Support Limited
 
 Licensed under the Apache License, Version 2.0 (the "License")
 you may not use this file except in compliance with the License.
@@ -16,12 +16,16 @@ limitations under the License.
 */
 #endregion
 
+using System.Collections.Generic;
+using System.Xml.Serialization;
+
 namespace Amdocs.Ginger.CoreNET.RunLib.DynamicExecutionLib
 {
-    public class SolutionDetails
+    public class AddBusinessFlow
     {
-        public SourceControlDetails SourceControlDetails { get; set; }
+        [XmlAttribute]
+        public string Name { get; set; }
 
-        public string Path { get; set; }
+        public List<InputVariable> InputVariables { get; set; } 
     }
 }

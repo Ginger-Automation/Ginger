@@ -1,6 +1,6 @@
 ﻿#region License
 /*
-Copyright © 2014-2019 European Support Limited
+Copyright © 2014-2020 European Support Limited
 
 Licensed under the Apache License, Version 2.0 (the "License")
 you may not use this file except in compliance with the License.
@@ -16,31 +16,17 @@ limitations under the License.
 */
 #endregion
 
-using System.Xml.Serialization;
-
 namespace Amdocs.Ginger.CoreNET.RunLib.DynamicExecutionLib
 {
-    public class SourceControlDetails
+    public class ProduceHTML : AddRunsetOperation
     {
-        [XmlAttribute]
-        public string Type { get; set; }
+        public string HTMLReportFolderName { get; set; }
 
-        [XmlAttribute]
-        public string Url { get; set; }
+        public int selectedHTMLReportTemplateID { get; set; }
 
-        [XmlAttribute]
-        public string User { get; set; }
+        public bool isHTMLReportFolderNameUsed { get; set; }
 
-        [XmlAttribute]
-        public string Password { get; set; }
+        public bool isHTMLReportPermanentFolderNameUsed { get; set; }
 
-        [XmlAttribute]
-        public string PasswordEncrypted { get; set; }
-
-        [XmlAttribute]
-        public string ProxyServer { get; set; }
-
-        [XmlAttribute]
-        public string ProxyPort { get; set; }
     }
 }

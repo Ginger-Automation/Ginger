@@ -1,6 +1,6 @@
-﻿#region License
+#region License
 /*
-Copyright © 2014-2019 European Support Limited
+Copyright © 2014-2020 European Support Limited
 
 Licensed under the Apache License, Version 2.0 (the "License")
 you may not use this file except in compliance with the License.
@@ -16,24 +16,22 @@ limitations under the License.
 */
 #endregion
 
-using System.Collections.Generic;
 using System.Xml.Serialization;
 
 namespace Amdocs.Ginger.CoreNET.RunLib.DynamicExecutionLib
 {
-    public class AddRunset
+    public class InputVariable
     {
         [XmlAttribute]
-        public string Name { get; set; }
+        public string VariableParentType;
 
-        public string Environment { get; set; }
+        [XmlAttribute]
+        public string VariableParentName;
 
-        public bool RunAnalyzer { get; set; }
+        [XmlAttribute]
+        public string VariableName;
 
-        public bool RunInParallel { get; set; }
-
-        public List<AddRunner> AddRunners { get; set; } = new List<AddRunner>();
-
-        public List<AddRunsetOperation> AddRunsetOperations { get; set; } = new List<AddRunsetOperation>();
+        [XmlAttribute]
+        public string VariableValue;
     }
 }

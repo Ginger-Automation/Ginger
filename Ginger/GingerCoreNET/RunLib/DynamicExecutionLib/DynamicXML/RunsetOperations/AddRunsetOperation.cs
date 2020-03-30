@@ -1,6 +1,6 @@
-#region License
+﻿#region License
 /*
-Copyright © 2014-2019 European Support Limited
+Copyright © 2014-2020 European Support Limited
 
 Licensed under the Apache License, Version 2.0 (the "License")
 you may not use this file except in compliance with the License.
@@ -20,18 +20,15 @@ using System.Xml.Serialization;
 
 namespace Amdocs.Ginger.CoreNET.RunLib.DynamicExecutionLib
 {
-    public class InputVariable
+    [XmlInclude(typeof(ProduceHTML))]
+    [XmlInclude(typeof(MailReport))]    
+    [XmlInclude(typeof(JsonReport))]
+    public class AddRunsetOperation
     {
         [XmlAttribute]
-        public string VariableParentType;
+        public string Condition { get; set; } = "AlwaysRun";
 
         [XmlAttribute]
-        public string VariableParentName;
-
-        [XmlAttribute]
-        public string VariableName;
-
-        [XmlAttribute]
-        public string VariableValue;
+        public string RunAt { get; set; } = "ExecutionEnd";
     }
 }

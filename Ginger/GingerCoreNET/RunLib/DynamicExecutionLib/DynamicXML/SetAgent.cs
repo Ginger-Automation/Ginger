@@ -1,6 +1,6 @@
-﻿#region License
+#region License
 /*
-Copyright © 2014-2019 European Support Limited
+Copyright © 2014-2020 European Support Limited
 
 Licensed under the Apache License, Version 2.0 (the "License")
 you may not use this file except in compliance with the License.
@@ -16,16 +16,16 @@ limitations under the License.
 */
 #endregion
 
-using System.Collections.Generic;
+using System.Xml.Serialization;
 
 namespace Amdocs.Ginger.CoreNET.RunLib.DynamicExecutionLib
 {
-    public class DynamicGingerExecution
-    {        
-        public SolutionDetails SolutionDetails { get; set; }
+    public class SetAgent
+    {
+        [XmlAttribute]
+        public string ApplicationName { get; set; }
 
-        public bool ShowAutoRunWindow { get; set; }
-
-        public List<AddRunset> AddRunsets { get; set; } = new List<AddRunset>();
+        [XmlAttribute]
+        public string AgentName { get; set; }
     }
 }
