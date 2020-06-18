@@ -51,16 +51,18 @@ namespace UnitTests.NonUITests
             ActScript v = new ActScript();
             v.ScriptInterpreterType = ActScript.eScriptInterpreterType.VBS;
             v.ScriptCommand = ActScript.eScriptAct.FreeCommand;
-            v.AddOrUpdateInputParamValue("Free Command","Wscript.echo \"Hello\"");
+            v.AddNewReturnParams = true;
+            v.AddOrUpdateInputParamCalculatedValue("Free Command", "NumberB=10\r\nNumberA=20\r\nDim Result\r\nResult= int(NumberA) + int(NumberB)\r\nWscript.Echo \"Add=\" & Result");
 
             v.Execute();
 
-            //Assert.AreEqual(v.ReturnValues[0].Actual, "5");
-
+            Assert.AreEqual(v.Error, null);
+            Assert.AreEqual(v.ReturnValues[0].Actual.Contains("Add=30"), true);
         }
 
-
-        
+        /// <summary>
+        /// Running a free VBS file with arguments
+        /// </summary>
         [TestMethod]  [Timeout(60000)]
         public void RunScriptAPlusB()
         {
