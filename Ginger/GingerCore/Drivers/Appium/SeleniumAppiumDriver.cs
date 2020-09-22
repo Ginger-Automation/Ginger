@@ -1210,7 +1210,15 @@ namespace GingerCore.Drivers.Appium
             string Pagesource = String.Empty;
             await Task.Run(() =>
              {
-                 Pagesource = Driver.PageSource;
+                 try
+                 {
+                     Pagesource = Driver.PageSource;
+                 }
+                 catch(Exception ex)
+                 {
+                     Reporter.ToLog(eLogLevel.ERROR, "Failed to get the mobile application page source", ex);
+                     Pagesource = string.Empty;//failed to get the Page Source
+                 }
              });
             return Pagesource;                  
         }
