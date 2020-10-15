@@ -24,17 +24,10 @@ using System.Collections.Generic;
 using System.Windows.Controls;
 using JiraRepository.Data_Contracts;
 
-
 namespace Ginger.ALM.JIRA.TreeViewItems
 {
-    public class JiraZephyrVersionTreeItem : TreeViewItemBase, ITreeViewItem
+    public class JiraZephyrVersionTreeItem : JiraZephyrTreeItem, ITreeViewItem
     {
-        public BusinessFlow QCExplorer { get; set; }
-        public List<ITreeViewItem> CurrentChildrens = null;
-
-        public string ID { get; set; }
-        public string Name { get; set; }
-        public List<string[]> TestSetStatuses { get; set; }
         public bool AlreadyImported { get; set; }
         public BusinessFlow MappedBusinessFlow { get; set; }
         public string MappedBusinessFlowPath { get; set; }
@@ -53,7 +46,7 @@ namespace Ginger.ALM.JIRA.TreeViewItems
             {
                 foreach (JiraZephyrCycle cycle in childrenCycles)
                 {
-                    JiraZephyrCycleTreeItem tvi = new JiraZephyrCycleTreeItem();
+                    JiraZephyrCycleTreeItem tvi = new JiraZephyrCycleTreeItem(cycle.FoldersList);
                     tvi.Name = cycle.name.ToString();
                     tvi.Id = cycle.id.ToString();
                     tvi.VersionId = cycle.versionId.ToString();
