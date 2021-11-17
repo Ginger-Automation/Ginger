@@ -132,12 +132,12 @@ namespace Ginger.BusinessFlowPages.ListHelpers
 
         public string GetItemIconField()
         {
-            return null;//TODO: return ActivitiesGroup image type
+            return nameof(RepositoryItemBase.ItemImageType);
         }
 
         public string GetItemIconTooltipField()
         {
-            return null;
+            return nameof(Activity.ActivityType);
         }
 
         public List<ListItemOperation> GetListOperations()
@@ -224,7 +224,7 @@ namespace Ginger.BusinessFlowPages.ListHelpers
             ListItemOperation ViewLinkedInstances = new ListItemOperation();
             ViewLinkedInstances.SupportedViews = new List<General.eRIPageViewMode>() { General.eRIPageViewMode.Automation, General.eRIPageViewMode.SharedReposiotry, General.eRIPageViewMode.Child, General.eRIPageViewMode.ChildWithSave, General.eRIPageViewMode.Standalone };
             ViewLinkedInstances.AutomationID = "ViewLinkedInstances";
-            ViewLinkedInstances.ImageType = Amdocs.Ginger.Common.Enums.eImageType.Analyze;
+            ViewLinkedInstances.ImageType = Amdocs.Ginger.Common.Enums.eImageType.InstanceLink;
             ViewLinkedInstances.ToolTip = "View Linked Instances";
             ViewLinkedInstances.OperationHandler = ViewRepositoryItemUsage;
             operationsList.Add(ViewLinkedInstances);
