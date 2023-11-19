@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Amdocs.Ginger.CoreNET.BPMN
 {
-    public sealed class BPMNConversionException : Exception
+    public class BPMNConversionException : Exception
     {
         public BPMNConversionException(string message) : base(message) { }
     }
