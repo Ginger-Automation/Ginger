@@ -21,16 +21,18 @@ using Amdocs.Ginger.CoreNET.Application_Models;
 using Amdocs.Ginger.Repository;
 using Ginger.WizardLib;
 using GingerCore;
+using GingerCoreNET.SolutionRepositoryLib.RepositoryObjectsLib.PlatformsLib;
+using GingerTest.WizardLib;
 using GingerWPF.WizardLib;
 
 namespace Ginger.ApplicationModelsLib.POMModels.AddEditPOMWizardLib
 {
-    public class AddPOMWizard : WizardBase
+    public class AddPOMWizard : BasePOMWizard 
     {
         public PomLearnUtils mPomLearnUtils;
         public ObservableList<Agent> OptionalAgentsList = null;
         public bool IsLearningWasDone { get; set; }
-
+        AddPOMWizard mWizard;
         private bool mManualElementConfiguration;
         public bool ManualElementConfiguration { get { return mManualElementConfiguration; } set { mManualElementConfiguration = value; } }
 
@@ -49,6 +51,8 @@ namespace Ginger.ApplicationModelsLib.POMModels.AddEditPOMWizardLib
         }
 
         public override string Title { get { return "Add POM Wizard"; } }
+
+        public PomLearnUtils PomLearnUtils { get; }
 
         public override void Finish()
         {
@@ -88,6 +92,7 @@ namespace Ginger.ApplicationModelsLib.POMModels.AddEditPOMWizardLib
                 }
             }
         }
+
 
 
     }
