@@ -19,12 +19,11 @@ limitations under the License.
 using Amdocs.Ginger.Common;
 using Amdocs.Ginger.Common.Enums;
 using Amdocs.Ginger.Common.InterfacesLib;
-using GingerCore.Actions;
 using GingerCore.GingerOCR;
 using GingerCoreNET.SolutionRepositoryLib.RepositoryObjectsLib.PlatformsLib;
 using System.Collections.Generic;
 
-namespace GingerCore
+namespace GingerCore.Actions
 {
     public class ActOcr : ActWithoutDriver
     {
