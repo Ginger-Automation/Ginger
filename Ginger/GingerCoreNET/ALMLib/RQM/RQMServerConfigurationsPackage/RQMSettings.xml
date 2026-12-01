@@ -12,11 +12,11 @@
     <Requirements-section>
       <ServerPrefix>fa1rm1</ServerPrefix>
     </Requirements-section>
-    <ServerURL>https://sdp.web.att.com</ServerURL>
+    <ServerURL>https://example.com</ServerURL>
     <Change-and-configuration-management>
     </Change-and-configuration-management>
-    <SecurityPath>https://sdp.web.att.com:9643/jazzop/j_security_check</SecurityPath>
-    <cookieDomain>sdp.web.att.com</cookieDomain>
+    <SecurityPath>https://example.com:9643/jazzop/j_security_check</SecurityPath>
+    <cookieDomain>example.com</cookieDomain>
     <HttpDataAccept>application/xml</HttpDataAccept>
     <IsSSL>True</IsSSL>
     <IsJsaServer>True</IsJsaServer>

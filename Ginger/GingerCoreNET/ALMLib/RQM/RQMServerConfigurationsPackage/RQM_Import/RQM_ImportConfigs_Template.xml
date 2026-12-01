@@ -107,7 +107,7 @@
         </RQMNameSpace>
         <RQMNameSpace>
           <RQMNameSpacePrefix>project__L9NQIHMEEeazFuhSbAbrvQ_testPlan</RQMNameSpacePrefix>
-          <RQMNameSpaceName>https://sdp2.stage.att.com/fa1qm1/oslc_qm/contexts/_L9NQIHMEEeazFuhSbAbrvQ/shape/resource/com.ibm.rqm.planning.VersionedTestPlan#</RQMNameSpaceName>
+          <RQMNameSpaceName>https://example.com/fa1qm1/oslc_qm/contexts/_L9NQIHMEEeazFuhSbAbrvQ/shape/resource/com.ibm.rqm.planning.VersionedTestPlan#</RQMNameSpaceName>
         </RQMNameSpace>
         <RQMNameSpace>
           <RQMNameSpacePrefix>rdfs</RQMNameSpacePrefix>
@@ -344,7 +344,7 @@
         </RQMNameSpace>
         <RQMNameSpace>
           <RQMNameSpacePrefix>project__lxKOUI77EeaMm9uRfXkFdQ_testExecutionRecord</RQMNameSpacePrefix>
-          <RQMNameSpaceName>https://tdp.test.att.com/fa1qm1/oslc_qm/contexts/_lxKOUI77EeaMm9uRfXkFdQ/shape/resource/com.ibm.rqm.execution.TestcaseExecutionRecord#</RQMNameSpaceName>
+          <RQMNameSpaceName>https://example.com/fa1qm1/oslc_qm/contexts/_lxKOUI77EeaMm9uRfXkFdQ/shape/resource/com.ibm.rqm.execution.TestcaseExecutionRecord#</RQMNameSpaceName>
         </RQMNameSpace>
         <RQMNameSpace>
           <RQMNameSpacePrefix>calm</RQMNameSpacePrefix>
@@ -653,7 +653,7 @@
         </RQMNameSpace>
         <RQMNameSpace>
           <RQMNameSpacePrefix>project__lxKOUI77EeaMm9uRfXkFdQ_testExecutionRecord</RQMNameSpacePrefix>
-          <RQMNameSpaceName>https://tdp.test.att.com/fa1qm1/oslc_qm/contexts/_lxKOUI77EeaMm9uRfXkFdQ/shape/resource/com.ibm.rqm.execution.TestcaseExecutionRecord#</RQMNameSpaceName>
+          <RQMNameSpaceName>https://example.com/fa1qm1/oslc_qm/contexts/_lxKOUI77EeaMm9uRfXkFdQ/shape/resource/com.ibm.rqm.execution.TestcaseExecutionRecord#</RQMNameSpaceName>
         </RQMNameSpace>
         <RQMNameSpace>
           <RQMNameSpacePrefix>calm</RQMNameSpacePrefix>
@@ -756,7 +756,7 @@
         </RQMNameSpace>
         <RQMNameSpace>
           <RQMNameSpacePrefix>project__lxKOUI77EeaMm9uRfXkFdQ_testExecutionRecord</RQMNameSpacePrefix>
-          <RQMNameSpaceName>https://tdp.test.att.com/fa1qm1/oslc_qm/contexts/_lxKOUI77EeaMm9uRfXkFdQ/shape/resource/com.ibm.rqm.execution.TestcaseExecutionRecord#</RQMNameSpaceName>
+          <RQMNameSpaceName>https://example.com/fa1qm1/oslc_qm/contexts/_lxKOUI77EeaMm9uRfXkFdQ/shape/resource/com.ibm.rqm.execution.TestcaseExecutionRecord#</RQMNameSpaceName>
         </RQMNameSpace>
         <RQMNameSpace>
           <RQMNameSpacePrefix>calm</RQMNameSpacePrefix>
@@ -942,7 +942,7 @@
         </RQMNameSpace>
         <RQMNameSpace>
           <RQMNameSpacePrefix>project__lxKOUI77EeaMm9uRfXkFdQ_testExecutionRecord</RQMNameSpacePrefix>
-          <RQMNameSpaceName>https://tdp.test.att.com/fa1qm1/oslc_qm/contexts/_lxKOUI77EeaMm9uRfXkFdQ/shape/resource/com.ibm.rqm.execution.TestcaseExecutionRecord#</RQMNameSpaceName>
+          <RQMNameSpaceName>https://example.com/fa1qm1/oslc_qm/contexts/_lxKOUI77EeaMm9uRfXkFdQ/shape/resource/com.ibm.rqm.execution.TestcaseExecutionRecord#</RQMNameSpaceName>
         </RQMNameSpace>
         <RQMNameSpace>
           <RQMNameSpacePrefix>calm</RQMNameSpacePrefix>

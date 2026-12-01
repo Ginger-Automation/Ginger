@@ -25,7 +25,7 @@
     </Group>
   </Groups>
   <projects>
-    <Project name="Corporate_Operations_QM_20.19" Guid="_lxKOUI77EeaMm9uRfXkFdQ" GroupId="1" DeleteMeTestPlanLink="https://tdp.test.att.com/fa1qm1/service/com.ibm.rqm.integration.service.IIntegrationService/resources/Corporate_Operations_QM_20.19/testplan/urn:com.ibm.rqm:testplan:2450">Corporate_Operations_QM_20.19</Project>
+    <Project name="Sample_QM_Project" Guid="_lxKOUI77EeaMm9uRfXkFdQ" GroupId="1" DeleteMeTestPlanLink="https://example.com/fa1qm1/service/com.ibm.rqm.integration.service.IIntegrationService/resources/Sample_QM_Project/testplan/urn:com.ibm.rqm:testplan:2450">Sample_QM_Project</Project>
     <Project name="test.09" Guid="_L9NQIHMEEeazFuhSbAbfvQ" GroupId="1">test.09</Project>
   </projects>
 </Root>
