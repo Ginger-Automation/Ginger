@@ -2301,19 +2301,9 @@ namespace Ginger.Run
 
             Agent screenshotAgent = CurrentBusinessFlow.CurrentActivity?.CurrentAgent as Agent;
             bool isActSendKeys = string.Equals(act.ActionType, "ActSendKeys", StringComparison.Ordinal);
-            bool isJavaSendKeys = act is ActJavaElement javaElement
-                && javaElement.ControlAction == ActJavaElement.eControlAction.SendKeys;
-            bool isJavaActSendKeys = isActSendKeys
-                && screenshotAgent?.DriverType == Agent.eDriverType.JavaDriver;
-            bool isSeleniumActSendKeys = isActSendKeys
-                && screenshotAgent?.DriverType == Agent.eDriverType.Selenium;
-            bool isWindowsActSendKeys = isActSendKeys
-                && screenshotAgent?.DriverType == Agent.eDriverType.WindowsAutomation;
-            bool isPowerBuilderActSendKeys = isActSendKeys
-                && screenshotAgent?.DriverType == Agent.eDriverType.PowerBuilder;
 
             if (ActionExecutorType == GingerRunner.eActionExecutorType.RunOnDriver
-                || ((isJavaActSendKeys || isSeleniumActSendKeys || isWindowsActSendKeys || isPowerBuilderActSendKeys || isJavaSendKeys)
+                || ((isActSendKeys)
                     && act.TakeScreenShot))
             {
                 if (act.TakeScreenShot || act.Status == Amdocs.Ginger.CoreNET.Execution.eRunStatus.Failed || mGingerRunner.ForceUiScreenshot)
@@ -2325,7 +2315,6 @@ namespace Ginger.Run
                             && (screenshotAgent?.DriverType == Agent.eDriverType.JavaDriver
                                 || screenshotAgent?.DriverType == Agent.eDriverType.PowerBuilder
                                 || screenshotAgent?.DriverType == Agent.eDriverType.WindowsAutomation
-                                || isSeleniumActSendKeys
                                                 || act.Platform == ePlatformType.Windows);
 
                         // Java, PowerBuilder, Windows  desktop capture is the monitor that contains the application window.
