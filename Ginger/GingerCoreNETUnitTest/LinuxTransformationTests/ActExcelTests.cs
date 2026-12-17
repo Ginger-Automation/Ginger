@@ -574,7 +574,8 @@ namespace GingerCoreNETUnitTest.LinuxTransformationTests
                 ParamCalculated = "Status",
                 Path = "5",
                 PathCalculated = "5",
-                Expected = "Ready"
+                Expected = "Ready",
+                SimulatedActual = "OldValue"
             });
 
             actExcel.Execute();
@@ -583,6 +584,7 @@ namespace GingerCoreNETUnitTest.LinuxTransformationTests
             ActReturnValue configuredRow = actExcel.ReturnValues.First(rv => rv.PathCalculated == "5");
             Assert.AreEqual("Ready", configuredRow.Expected);
             Assert.IsTrue(string.IsNullOrEmpty(configuredRow.Actual));
+            Assert.IsNull(configuredRow.SimulatedActual);
         }
 
         [TestMethod]

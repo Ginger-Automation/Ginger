@@ -750,11 +750,14 @@ namespace GingerCore.Actions
                 }
 
                 // Persist CSV outputs in BusinessFlow XML without turning them into Expected assertions.
+                // Skip values containing ValueExpression braces so CSV data cannot be evaluated as expressions in simulation mode.
                 foreach (ActReturnValue returnValue in ReturnValues)
                 {
                     if (returnValue.Actual != null)
                     {
-                        returnValue.SimulatedActual = returnValue.Actual;
+                        returnValue.SimulatedActual = returnValue.Actual.Contains('{') || returnValue.Actual.Contains('}')
+                            ? null
+                            : returnValue.Actual;
                     }
                 }
 
@@ -880,6 +883,7 @@ namespace GingerCore.Actions
                     if (isConfigured)
                     {
                         returnValue.Actual = null;
+                        returnValue.SimulatedActual = null;
                     }
                     else
                     {
