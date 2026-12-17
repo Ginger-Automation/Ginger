@@ -531,7 +531,40 @@ namespace GingerCoreNETUnitTest.LinuxTransformationTests
             Assert.IsTrue(actExcel.ReturnValues.All(rv => string.IsNullOrEmpty(rv.Expected)));
             actExcel.ClearUnUsedReturnParams();
             Assert.AreEqual(3, actExcel.ReturnValues.Count);
-            Assert.AreEqual("101,Ready,First row", string.Join(',', actExcel.ReturnValues.Select(rv => rv.SimulatedActual)));
+            Assert.AreEqual("101,Ready,First row", string.Join(',', actExcel.ReturnValues.Select(rv => rv.SimulatedActualLiteral)));
+            Assert.IsTrue(actExcel.ReturnValues.All(rv => rv.SimulatedActual == null));
+        }
+
+        [TestMethod]
+        public void ReadCSVBraceContainingValuesStoredAsLiteralTest()
+        {
+            string bracePath = TestResources.GetTempFile("ActExcelBraceTemp.csv");
+            File.WriteAllText(bracePath, "Name,Payload\r\nAlice,{CS Exp=1+1}\r\n");
+
+            try
+            {
+                ActExcel actExcel = new ActExcel();
+                actExcel.AddOrUpdateInputParamValueAndCalculatedValue(nameof(ActExcel.ExcelFileName), bracePath);
+                actExcel.FileType = ActExcel.eFileType.CSV;
+                actExcel.ExcelActionType = ActExcel.eExcelActionType.ReadData;
+                actExcel.AddNewReturnParams = true;
+
+                actExcel.Execute();
+
+                Assert.IsTrue(string.IsNullOrEmpty(actExcel.Error), actExcel.Error);
+                ActReturnValue payload = actExcel.ReturnValues.First(rv => rv.Param == "Payload");
+                Assert.AreEqual("{CS Exp=1+1}", payload.Actual);
+                Assert.IsNull(payload.SimulatedActual);
+                Assert.AreEqual("{CS Exp=1+1}", payload.SimulatedActualLiteral);
+                Assert.IsFalse(payload.IsTempItem);
+            }
+            finally
+            {
+                if (File.Exists(bracePath))
+                {
+                    File.Delete(bracePath);
+                }
+            }
         }
 
         [TestMethod]

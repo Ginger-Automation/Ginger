@@ -1686,7 +1686,7 @@ namespace GingerCore.Actions
 
         public void ClearUnUsedReturnParams()
         {
-            List<ActReturnValue> arvsToRemove = ReturnValues.Where(x => string.IsNullOrEmpty(x.Expected) && string.IsNullOrEmpty(x.SimulatedActual) && string.IsNullOrEmpty(x.StoreToValue)).ToList();
+            List<ActReturnValue> arvsToRemove = ReturnValues.Where(x => string.IsNullOrEmpty(x.Expected) && string.IsNullOrEmpty(x.SimulatedActual) && string.IsNullOrEmpty(x.SimulatedActualLiteral) && string.IsNullOrEmpty(x.StoreToValue)).ToList();
             foreach (ActReturnValue arv in arvsToRemove)
             {
                 ReturnValues.Remove(arv);
@@ -1855,7 +1855,7 @@ namespace GingerCore.Actions
                 //        indx--;
                 //    }
                 //}
-                List<ActReturnValue> configuredReturnParamsList = this.ReturnValues.Where(x => !String.IsNullOrEmpty(x.Expected) || !String.IsNullOrEmpty(x.StoreToValue) || !String.IsNullOrEmpty(x.SimulatedActual)).ToList();
+                List<ActReturnValue> configuredReturnParamsList = this.ReturnValues.Where(x => !String.IsNullOrEmpty(x.Expected) || !String.IsNullOrEmpty(x.StoreToValue) || !String.IsNullOrEmpty(x.SimulatedActual) || !String.IsNullOrEmpty(x.SimulatedActualLiteral)).ToList();
                 if (this.ReturnValues.Count != 0)
                 {
                     this.ReturnValues.Clear();

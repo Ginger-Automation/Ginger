@@ -2673,6 +2673,11 @@ namespace Ginger.Run
                 {
                     item.Actual = act.ValueExpression.Calculate(item.SimulatedActual);
                 }
+                else if (item.SimulatedActualLiteral != null)
+                {
+                    // Literal (e.g. CSV-derived) values are replayed as-is and never evaluated as expressions.
+                    item.Actual = item.SimulatedActualLiteral;
+                }
             }
 
             act.ExInfo += "Executed in Simulation Mode";
