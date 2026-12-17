@@ -13,7 +13,7 @@ namespace Amdocs.Ginger.CoreNET.ActionsLib
     /// </summary>
     public sealed class CSVOperations : ICSVOperations
     {
-        public const string SourceRowNumberMetadataKey = "__GingerCsvSourceRowNumber";
+        public static string SourceRowNumberMetadataKey { get; } = "__GingerCsvSourceRowNumber";
 
         public static bool IsSourceRowNumberColumn(DataColumn column)
         {
