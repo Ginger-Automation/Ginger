@@ -29,6 +29,7 @@ using NPOI.SS.Util;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -36,6 +37,7 @@ namespace GingerCore.Actions
 {
     public class ActExcel : ActWithoutDriver
     {
+        private const string CSVSourceRowNumberColumnName = "__GingerCsvSourceRowNumber";
         public override string ActionDescription { get { return "Excel Action"; } }
         public override string ActionUserDescription { get { return "Read/Write Excel"; } }
 
@@ -86,6 +88,26 @@ namespace GingerCore.Actions
             ReadCellData = 2,
             [EnumValueDescription("Get Sheet Details")]
             GetSheetDetails = 3
+        }
+
+        public enum eFileType
+        {
+            [EnumValueDescription("Excel")]
+            Excel = 0,
+            [EnumValueDescription("CSV")]
+            CSV = 1
+        }
+
+        public eFileType FileType
+        {
+            get { return GetOrCreateInputParam<eFileType>(nameof(FileType), eFileType.Excel); }
+            set { AddOrUpdateInputParamValue(nameof(FileType), value.ToString()); OnPropertyChanged(nameof(FileType)); }
+        }
+
+        public string Delimiter
+        {
+            get { return GetInputParamValue(nameof(Delimiter)) ?? ","; }
+            set { AddOrUpdateInputParamValue(nameof(Delimiter), value); OnPropertyChanged(nameof(Delimiter)); }
         }
 
         // --- NEW PROPERTIES ---
@@ -239,13 +261,55 @@ namespace GingerCore.Actions
         public override eImageType Image { get { return eImageType.ExcelFile; } }
 
         IExcelOperations excelOperator = null;
+        ICSVOperations csvOperator = null;
 
         public override void Execute()
         {
-            if (!CheckMandatoryFieldsExists([nameof(CalculatedFileName), nameof(CalculatedSheetName)]))
+            bool isCSV = FileType == eFileType.CSV
+                || (string.IsNullOrWhiteSpace(GetInputParamValue(nameof(FileType)))
+                    && string.Equals(Path.GetExtension(CalculatedFileName), ".csv", StringComparison.OrdinalIgnoreCase));
+
+            string fileExtension = Path.GetExtension(CalculatedFileName);
+            bool validExtension = isCSV
+                ? string.Equals(fileExtension, ".csv", StringComparison.OrdinalIgnoreCase)
+                : new[] { ".xls", ".xlsx", ".xlsm" }.Contains(fileExtension, StringComparer.OrdinalIgnoreCase);
+            if (!validExtension)
+            {
+                Error = isCSV
+                    ? "Please select a CSV file (.csv)."
+                    : "Please select an Excel file (.xls, .xlsx, or .xlsm).";
+                return;
+            }
+
+            List<string> mandatoryFields = isCSV
+                ? [nameof(CalculatedFileName)]
+                : [nameof(CalculatedFileName), nameof(CalculatedSheetName)];
+
+            if (!CheckMandatoryFieldsExists(mandatoryFields))
             {
                 return;
             }
+
+            if (isCSV)
+            {
+                using (csvOperator = new CSVOperations())
+                {
+                    switch (ExcelActionType)
+                    {
+                        case eExcelActionType.ReadData:
+                            CSVReadData();
+                            break;
+                        case eExcelActionType.WriteData:
+                            CSVWriteData();
+                            break;
+                        default:
+                            Error = "CSV supports only Read Data and Write Data actions.";
+                            break;
+                    }
+                }
+                return;
+            }
+
             using (excelOperator = new ExcelNPOIOperations())
             {
                 switch (ExcelActionType)
@@ -371,6 +435,12 @@ namespace GingerCore.Actions
         {
             try
             {
+                if (FileType == eFileType.CSV)
+                {
+                    CSVReadData();
+                    return;
+                }
+
                 if (DataSelectionMethod == eDataSelectionMethod.ByCellAddress)
                 {
                     DataTable dtAddr = excelOperator.ReadCellData(CalculatedFileName, CalculatedSheetName, CalculatedFilter, SelectAllRows, CalculatedHeaderRowNum);
@@ -535,6 +605,12 @@ namespace GingerCore.Actions
         {
             try
             {
+                if (FileType == eFileType.CSV)
+                {
+                    CSVWriteData();
+                    return;
+                }
+
                 // ---------------------------------------------------------------------------
                 // 1. "BY CELL ADDRESS" MODE (Direct Write)
                 // ---------------------------------------------------------------------------
@@ -594,6 +670,169 @@ namespace GingerCore.Actions
             {
                 Reporter.ToLog(eLogLevel.ERROR, "Error while writing to Excel", ex);
                 this.Error = "Error when trying to update the excel";
+            }
+        }
+
+        private void CSVReadData()
+        {
+            try
+            {
+                DataTable csvDataTable = csvOperator.CSVReadData(
+                    CalculatedFileName,
+                    CalculatedFilter,
+                    SelectAllRows,
+                    CalculatedHeaderRowNum,
+                    Delimiter,
+                    PullCellAddress);
+
+                if (csvDataTable == null || csvDataTable.Rows.Count == 0)
+                {
+                    Error = SelectAllRows ? "No Rows Found" : "No Rows Found with given filter";
+                    return;
+                }
+
+                RemoveStaleCSVOutputValues(csvDataTable);
+                EnsureCSVReturnValues(csvDataTable);
+
+                // CSV columns are discovered at runtime, so make them available as action outputs.
+                AddNewReturnParams = true;
+                int headerRow = 1;
+                int.TryParse(CalculatedHeaderRowNum, out headerRow);
+                for (int currentRow = 0; currentRow < csvDataTable.Rows.Count; currentRow++)
+                {
+                    DataRow row = csvDataTable.Rows[currentRow];
+                    int currentRowNumber = row.Table.Columns.Contains(CSVSourceRowNumberColumnName)
+                        ? Convert.ToInt32(row[CSVSourceRowNumberColumnName])
+                        : headerRow + 1 + currentRow;
+
+                    for (int currentColumn = 0; currentColumn < csvDataTable.Columns.Count; currentColumn++)
+                    {
+                        string columnName = csvDataTable.Columns[currentColumn].ColumnName;
+                        if (columnName == CSVSourceRowNumberColumnName)
+                        {
+                            continue;
+                        }
+                        string value = row[currentColumn]?.ToString() ?? string.Empty;
+
+                        if (SelectAllRows)
+                        {
+                            AddOrUpdateReturnParamActualWithPath(columnName, value, (currentRow + 1).ToString());
+                        }
+                        else
+                        {
+                            AddOrUpdateReturnParamActual(columnName, value);
+                        }
+
+                        if (PullCellAddress)
+                        {
+                            AddOrUpdateReturnParamActual($"{columnName}_CellAddress", $"{GetColumnName(currentColumn + 1)}{currentRowNumber}");
+                        }
+                    }
+                }
+
+                // Persist returned CSV values in XML like Excel by populating Expected when not already set.
+                foreach (ActReturnValue returnValue in ReturnValues)
+                {
+                    if (string.IsNullOrEmpty(returnValue.Expected) && !string.IsNullOrEmpty(returnValue.Actual))
+                    {
+                        returnValue.Expected = returnValue.Actual;
+                    }
+                }
+
+                ExInfo = "CSV read action done";
+            }
+            catch (Exception ex)
+            {
+                Error = ex.Message;
+                Reporter.ToLog(eLogLevel.ERROR, "Error while reading CSV data", ex);
+            }
+        }
+
+        public void EnsureCSVReturnValues(DataTable csvDataTable)
+        {
+            foreach (DataColumn column in csvDataTable.Columns)
+            {
+                if (column.ColumnName == CSVSourceRowNumberColumnName)
+                {
+                    continue;
+                }
+
+                AddCSVReturnValueIfMissing(column.ColumnName);
+                if (PullCellAddress)
+                {
+                    AddCSVReturnValueIfMissing($"{column.ColumnName}_CellAddress");
+                }
+            }
+        }
+
+        private void AddCSVReturnValueIfMissing(string parameterName)
+        {
+            bool exists = ReturnValues.Any(returnValue =>
+                string.Equals(returnValue.Param, parameterName, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(returnValue.ParamCalculated, parameterName, StringComparison.OrdinalIgnoreCase));
+            if (!exists)
+            {
+                ReturnValues.Add(new ActReturnValue
+                {
+                    Active = true,
+                    Operator = Amdocs.Ginger.Common.Expressions.eOperator.Equals,
+                    Param = parameterName,
+                    ParamCalculated = parameterName
+                });
+            }
+        }
+
+        private void RemoveStaleCSVOutputValues(DataTable csvDataTable)
+        {
+            HashSet<string> csvColumns = csvDataTable.Columns
+                .Cast<DataColumn>()
+                .Select(column => column.ColumnName)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            for (int index = ReturnValues.Count - 1; index >= 0; index--)
+            {
+                ActReturnValue returnValue = ReturnValues[index];
+                string parameterName = string.IsNullOrWhiteSpace(returnValue.ParamCalculated)
+                    ? returnValue.Param
+                    : returnValue.ParamCalculated;
+
+                if (!csvColumns.Contains(parameterName))
+                {
+                    ReturnValues.RemoveAt(index);
+                }
+            }
+        }
+
+        private void CSVWriteData()
+        {
+            try
+            {
+                List<Tuple<string, object>> valuesToWrite =
+                [
+                    .. FieldsValueToTupleList(CalculatedColMappingRules)
+                ];
+
+                bool isUpdated = csvOperator.CSVWriteData(
+                    CalculatedFileName,
+                    CalculatedFilter,
+                    valuesToWrite,
+                    CalculatedHeaderRowNum,
+                    Delimiter,
+                    SelectAllRows);
+
+                if (isUpdated)
+                {
+                    ExInfo = "Write action done";
+                }
+                else
+                {
+                    Error = "No CSV rows were updated with the given criteria.";
+                }
+            }
+            catch (Exception ex)
+            {
+                Error = ex.Message;
+                Reporter.ToLog(eLogLevel.ERROR, "Error while writing CSV data", ex);
             }
         }
 
