@@ -575,11 +575,11 @@ namespace Ginger.Actions
                 : Visibility.Collapsed;
         }
 
-        private bool ValidateFileExtension()
+        private void ValidateFileExtension()
         {
             if (mFileExtensionErrorTextBlock == null || mAct == null || ExcelFileNameTextBox?.ValueTextBox == null)
             {
-                return true;
+                return;
             }
 
             string fileName = ExcelFileNameTextBox.ValueTextBox.Text?.Trim() ?? string.Empty;
@@ -587,7 +587,7 @@ namespace Ginger.Actions
             {
                 mFileExtensionErrorTextBlock.Text = string.Empty;
                 mFileExtensionErrorTextBlock.Visibility = Visibility.Collapsed;
-                return true;
+                return;
             }
 
             ActExcel.eFileType selectedFileType = mCSVRadioButton.IsChecked == true
@@ -611,7 +611,6 @@ namespace Ginger.Actions
                 mFileExtensionErrorTextBlock.Visibility = Visibility.Collapsed;
             }
 
-            return valid;
         }
 
         private void BindActionComboBox()

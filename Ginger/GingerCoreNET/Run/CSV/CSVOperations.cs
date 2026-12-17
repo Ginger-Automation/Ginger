@@ -331,6 +331,7 @@ namespace Amdocs.Ginger.CoreNET.ActionsLib
 
         public void Dispose()
         {
+            // CSV operations use short-lived File APIs and do not own disposable resources.
         }
     }
 }
