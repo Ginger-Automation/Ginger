@@ -559,6 +559,33 @@ namespace GingerCoreNETUnitTest.LinuxTransformationTests
         }
 
         [TestMethod]
+        public void ReadCSVSelectAllRowsPreservesConfiguredOutOfRangeRowTest()
+        {
+            ActExcel actExcel = new ActExcel();
+            actExcel.AddOrUpdateInputParamValueAndCalculatedValue(nameof(ActExcel.ExcelFileName), csvPathTemp);
+            actExcel.AddOrUpdateInputParamValueAndCalculatedValue(nameof(ActExcel.SelectRowsWhere), "Status='Ready'");
+            actExcel.FileType = ActExcel.eFileType.CSV;
+            actExcel.ExcelActionType = ActExcel.eExcelActionType.ReadData;
+            actExcel.SelectAllRows = true;
+            actExcel.ReturnValues.Add(new ActReturnValue
+            {
+                Active = true,
+                Param = "Status",
+                ParamCalculated = "Status",
+                Path = "5",
+                PathCalculated = "5",
+                Expected = "Ready"
+            });
+
+            actExcel.Execute();
+
+            Assert.IsTrue(string.IsNullOrEmpty(actExcel.Error), actExcel.Error);
+            ActReturnValue configuredRow = actExcel.ReturnValues.First(rv => rv.PathCalculated == "5");
+            Assert.AreEqual("Ready", configuredRow.Expected);
+            Assert.IsTrue(string.IsNullOrEmpty(configuredRow.Actual));
+        }
+
+        [TestMethod]
         public void ReadCSVAllRowsWithCellAddressAndCollisionFreeNamesTest()
         {
             string collisionCsvPath = TestResources.GetTempFile("ActExcelCollisionTemp.csv");

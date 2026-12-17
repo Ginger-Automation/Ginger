@@ -752,7 +752,7 @@ namespace GingerCore.Actions
                 // Persist CSV outputs in BusinessFlow XML without turning them into Expected assertions.
                 foreach (ActReturnValue returnValue in ReturnValues)
                 {
-                    if (!string.IsNullOrEmpty(returnValue.Actual))
+                    if (returnValue.Actual != null)
                     {
                         returnValue.SimulatedActual = returnValue.Actual;
                     }
@@ -862,13 +862,29 @@ namespace GingerCore.Actions
                     ? returnValue.Path
                     : returnValue.PathCalculated;
 
-                bool invalidModePath = SelectAllRows
-                    ? (!int.TryParse(path, out int rowPath) || rowPath < 1 || rowPath > csvDataTable.Rows.Count)
+                bool modeMismatch = SelectAllRows
+                    ? string.IsNullOrEmpty(path)
                     : !string.IsNullOrEmpty(path);
+                bool rowOutOfRange = SelectAllRows
+                    && !string.IsNullOrEmpty(path)
+                    && (!int.TryParse(path, out int rowPath) || rowPath < 1 || rowPath > csvDataTable.Rows.Count);
+                bool isConfigured = !string.IsNullOrEmpty(returnValue.Expected) || !string.IsNullOrEmpty(returnValue.StoreToValue);
 
-                if (!validOutputNames.Contains(parameterName) || invalidModePath)
+                if (!validOutputNames.Contains(parameterName) || modeMismatch)
                 {
                     ReturnValues.RemoveAt(index);
+                }
+                else if (rowOutOfRange)
+                {
+                    // Keep user-configured outputs for rows that are temporarily absent; only clear the runtime value.
+                    if (isConfigured)
+                    {
+                        returnValue.Actual = null;
+                    }
+                    else
+                    {
+                        ReturnValues.RemoveAt(index);
+                    }
                 }
             }
         }
