@@ -514,5 +514,158 @@ namespace GingerCoreNETUnitTest.LinuxTransformationTests
                 }
             }
         }
+
+        [TestMethod]
+        public void ReadCSVUnsetFileTypeFallsBackToCSVTest()
+        {
+            ActExcel actExcel = new ActExcel();
+            actExcel.AddOrUpdateInputParamValueAndCalculatedValue(nameof(ActExcel.ExcelFileName), csvPathTemp);
+            actExcel.ExcelActionType = ActExcel.eExcelActionType.ReadData;
+            actExcel.AddNewReturnParams = true;
+
+            actExcel.Execute();
+
+            Assert.IsTrue(string.IsNullOrEmpty(actExcel.Error), actExcel.Error);
+            var actualReturnValues = actExcel.ActReturnValues.Where(rv => rv.Actual != null).ToList();
+            Assert.AreEqual("101,Ready,First row", string.Join(',', actualReturnValues.Select(x => x.Actual)));
+            Assert.IsTrue(actExcel.ReturnValues.All(rv => string.IsNullOrEmpty(rv.Expected)));
+            actExcel.ClearUnUsedReturnParams();
+            Assert.AreEqual(3, actExcel.ReturnValues.Count);
+            Assert.AreEqual("101,Ready,First row", string.Join(',', actExcel.ReturnValues.Select(rv => rv.SimulatedActual)));
+        }
+
+        [TestMethod]
+        public void ReadCSVSelectAllRowsRemovesStalePathlessOutputsTest()
+        {
+            ActExcel actExcel = new ActExcel();
+            actExcel.AddOrUpdateInputParamValueAndCalculatedValue(nameof(ActExcel.ExcelFileName), csvPathTemp);
+            actExcel.AddOrUpdateInputParamValueAndCalculatedValue(nameof(ActExcel.SelectRowsWhere), "Status='Ready'");
+            actExcel.FileType = ActExcel.eFileType.CSV;
+            actExcel.ExcelActionType = ActExcel.eExcelActionType.ReadData;
+            actExcel.SelectAllRows = true;
+            actExcel.ReturnValues.Add(new ActReturnValue
+            {
+                Active = true,
+                Param = "Status",
+                ParamCalculated = "Status",
+                Expected = "Ready"
+            });
+
+            actExcel.Execute();
+
+            Assert.IsTrue(string.IsNullOrEmpty(actExcel.Error), actExcel.Error);
+            Assert.AreEqual(6, actExcel.ReturnValues.Count);
+            Assert.IsTrue(actExcel.ReturnValues.All(rv => !string.IsNullOrEmpty(rv.Path) && !string.IsNullOrEmpty(rv.Actual)));
+        }
+
+        [TestMethod]
+        public void ReadCSVAllRowsWithCellAddressAndCollisionFreeNamesTest()
+        {
+            string collisionCsvPath = TestResources.GetTempFile("ActExcelCollisionTemp.csv");
+            File.WriteAllText(
+                collisionCsvPath,
+                "__GingerCsvSourceRowNumber,Name_CellAddress,Name\r\nx,keep1,Alice\r\ny,keep2,Bob\r\n");
+
+            try
+            {
+                ActExcel actExcel = new ActExcel();
+                actExcel.AddOrUpdateInputParamValueAndCalculatedValue(nameof(ActExcel.ExcelFileName), collisionCsvPath);
+                actExcel.FileType = ActExcel.eFileType.CSV;
+                actExcel.ExcelActionType = ActExcel.eExcelActionType.ReadData;
+                actExcel.SelectAllRows = true;
+                actExcel.PullCellAddress = true;
+                actExcel.AddNewReturnParams = true;
+
+                actExcel.Execute();
+
+                Assert.IsTrue(string.IsNullOrEmpty(actExcel.Error), actExcel.Error);
+                Assert.AreEqual("x,y", string.Join(',', actExcel.ReturnValues.Where(rv => rv.Param == "__GingerCsvSourceRowNumber" && rv.Actual != null).Select(rv => rv.Actual)));
+                Assert.AreEqual("keep1,keep2", string.Join(',', actExcel.ReturnValues.Where(rv => rv.Param == "Name_CellAddress" && rv.Actual != null).Select(rv => rv.Actual)));
+                Assert.AreEqual("C2,C3", string.Join(',', actExcel.ReturnValues.Where(rv => rv.Param == "Name_CellAddress_2" && rv.Actual != null).Select(rv => rv.Actual)));
+            }
+            finally
+            {
+                if (File.Exists(collisionCsvPath))
+                {
+                    File.Delete(collisionCsvPath);
+                }
+            }
+        }
+
+        [TestMethod]
+        public void ReadCSVPreservesConfiguredCellAddressReturnValueTest()
+        {
+            ActExcel actExcel = new ActExcel();
+            actExcel.AddOrUpdateInputParamValueAndCalculatedValue(nameof(ActExcel.ExcelFileName), csvPathTemp);
+            actExcel.FileType = ActExcel.eFileType.CSV;
+            actExcel.ExcelActionType = ActExcel.eExcelActionType.ReadData;
+            actExcel.PullCellAddress = true;
+            actExcel.ReturnValues.Add(new ActReturnValue
+            {
+                Active = true,
+                Param = "Description_CellAddress",
+                ParamCalculated = "Description_CellAddress",
+                StoreToValue = "MyAddressVar"
+            });
+
+            actExcel.Execute();
+
+            Assert.IsTrue(string.IsNullOrEmpty(actExcel.Error), actExcel.Error);
+            ActReturnValue addressReturnValue = actExcel.ReturnValues.First(rv => rv.Param == "Description_CellAddress");
+            Assert.AreEqual("MyAddressVar", addressReturnValue.StoreToValue);
+            Assert.AreEqual("C2", addressReturnValue.Actual);
+        }
+
+        [TestMethod]
+        public void CSVOperationsEdgeCasesTest()
+        {
+            ICSVOperations csvOperations = new CSVOperations();
+
+            // 1. Preserve excess fields on unmatched rows when writing
+            string excessCsvPath = TestResources.GetTempFile("ActExcelExcessTemp.csv");
+            File.WriteAllText(excessCsvPath, "A,B\r\n1,2\r\n3,4,keep\r\n");
+
+            // 2. Clearing a one-column value preserves its row
+            string oneColCsvPath = TestResources.GetTempFile("ActExcelOneColTemp.csv");
+            File.WriteAllText(oneColCsvPath, "Value\r\nx");
+
+            // 3. Leading blank row preserved for headerRowNumber="2"
+            string leadingBlankCsvPath = TestResources.GetTempFile("ActExcelLeadingBlankTemp.csv");
+            File.WriteAllText(leadingBlankCsvPath, "\r\nA,B\r\n1,2\r\n");
+
+            // 4. Quoted empty record at EOF retained
+            string quotedEmptyCsvPath = TestResources.GetTempFile("ActExcelQuotedEmptyTemp.csv");
+            File.WriteAllText(quotedEmptyCsvPath, "Value\r\n\"\"");
+
+            try
+            {
+                Assert.IsTrue(csvOperations.CSVWriteData(excessCsvPath, "A='1'", [System.Tuple.Create<string, object>("B", "20")], "1", ",", false));
+                Assert.IsTrue(File.ReadAllText(excessCsvPath).Contains("3,4,keep"));
+
+                Assert.IsTrue(csvOperations.CSVWriteData(oneColCsvPath, "Value='x'", [System.Tuple.Create<string, object>("Value", "")], "1", ",", false));
+                DataTable clearedTable = csvOperations.CSVReadData(oneColCsvPath, null, true, "1", ",");
+                Assert.AreEqual(1, clearedTable.Rows.Count);
+                Assert.AreEqual("", clearedTable.Rows[0]["Value"]);
+
+                DataTable leadingBlankTable = csvOperations.CSVReadData(leadingBlankCsvPath, null, true, "2", ",");
+                Assert.AreEqual(1, leadingBlankTable.Rows.Count);
+                Assert.AreEqual("1", leadingBlankTable.Rows[0]["A"]);
+                Assert.AreEqual("2", leadingBlankTable.Rows[0]["B"]);
+
+                DataTable quotedEmptyTable = csvOperations.CSVReadData(quotedEmptyCsvPath, null, true, "1", ",");
+                Assert.AreEqual(1, quotedEmptyTable.Rows.Count);
+                Assert.AreEqual("", quotedEmptyTable.Rows[0]["Value"]);
+            }
+            finally
+            {
+                foreach (string path in new[] { excessCsvPath, oneColCsvPath, leadingBlankCsvPath, quotedEmptyCsvPath })
+                {
+                    if (File.Exists(path))
+                    {
+                        File.Delete(path);
+                    }
+                }
+            }
+        }
     }
 }

@@ -37,7 +37,6 @@ namespace GingerCore.Actions
 {
     public class ActExcel : ActWithoutDriver
     {
-        private const string CSVSourceRowNumberColumnName = "__GingerCsvSourceRowNumber";
         public override string ActionDescription { get { return "Excel Action"; } }
         public override string ActionUserDescription { get { return "Read/Write Excel"; } }
 
@@ -265,9 +264,10 @@ namespace GingerCore.Actions
 
         public override void Execute()
         {
-            bool isCSV = FileType == eFileType.CSV
-                || (string.IsNullOrWhiteSpace(GetInputParamValue(nameof(FileType)))
-                    && string.Equals(Path.GetExtension(CalculatedFileName), ".csv", StringComparison.OrdinalIgnoreCase));
+            string rawFileType = GetInputParamValue(nameof(FileType));
+            bool isCSV = string.IsNullOrWhiteSpace(rawFileType)
+                ? string.Equals(Path.GetExtension(CalculatedFileName), ".csv", StringComparison.OrdinalIgnoreCase)
+                : string.Equals(rawFileType, nameof(eFileType.CSV), StringComparison.OrdinalIgnoreCase);
 
             string fileExtension = Path.GetExtension(CalculatedFileName);
             bool validExtension = isCSV
@@ -691,27 +691,35 @@ namespace GingerCore.Actions
                     return;
                 }
 
-                RemoveStaleCSVOutputValues(csvDataTable);
-                EnsureCSVReturnValues(csvDataTable);
+                Dictionary<string, string> addressOutputNames = BuildCSVAddressOutputNames(csvDataTable);
+                RemoveStaleCSVOutputValues(csvDataTable, addressOutputNames);
+                if (!SelectAllRows)
+                {
+                    EnsureCSVReturnValues(csvDataTable, addressOutputNames);
+                }
 
                 // CSV columns are discovered at runtime, so make them available as action outputs.
                 AddNewReturnParams = true;
                 int headerRow = 1;
                 int.TryParse(CalculatedHeaderRowNum, out headerRow);
+                DataColumn sourceRowNumberColumn = CSVOperations.GetSourceRowNumberColumn(csvDataTable);
                 for (int currentRow = 0; currentRow < csvDataTable.Rows.Count; currentRow++)
                 {
                     DataRow row = csvDataTable.Rows[currentRow];
-                    int currentRowNumber = row.Table.Columns.Contains(CSVSourceRowNumberColumnName)
-                        ? Convert.ToInt32(row[CSVSourceRowNumberColumnName])
+                    int currentRowNumber = sourceRowNumberColumn != null
+                        ? Convert.ToInt32(row[sourceRowNumberColumn])
                         : headerRow + 1 + currentRow;
 
+                    int dataColumnIndex = 0;
                     for (int currentColumn = 0; currentColumn < csvDataTable.Columns.Count; currentColumn++)
                     {
-                        string columnName = csvDataTable.Columns[currentColumn].ColumnName;
-                        if (columnName == CSVSourceRowNumberColumnName)
+                        DataColumn column = csvDataTable.Columns[currentColumn];
+                        if (CSVOperations.IsSourceRowNumberColumn(column))
                         {
                             continue;
                         }
+
+                        string columnName = column.ColumnName;
                         string value = row[currentColumn]?.ToString() ?? string.Empty;
 
                         if (SelectAllRows)
@@ -725,17 +733,28 @@ namespace GingerCore.Actions
 
                         if (PullCellAddress)
                         {
-                            AddOrUpdateReturnParamActual($"{columnName}_CellAddress", $"{GetColumnName(currentColumn + 1)}{currentRowNumber}");
+                            string addressOutputName = addressOutputNames[columnName];
+                            string cellAddress = $"{GetColumnName(dataColumnIndex + 1)}{currentRowNumber}";
+                            if (SelectAllRows)
+                            {
+                                AddOrUpdateReturnParamActualWithPath(addressOutputName, cellAddress, (currentRow + 1).ToString());
+                            }
+                            else
+                            {
+                                AddOrUpdateReturnParamActual(addressOutputName, cellAddress);
+                            }
                         }
+
+                        dataColumnIndex++;
                     }
                 }
 
-                // Persist returned CSV values in XML like Excel by populating Expected when not already set.
+                // Persist CSV outputs in BusinessFlow XML without turning them into Expected assertions.
                 foreach (ActReturnValue returnValue in ReturnValues)
                 {
-                    if (string.IsNullOrEmpty(returnValue.Expected) && !string.IsNullOrEmpty(returnValue.Actual))
+                    if (!string.IsNullOrEmpty(returnValue.Actual))
                     {
-                        returnValue.Expected = returnValue.Actual;
+                        returnValue.SimulatedActual = returnValue.Actual;
                     }
                 }
 
@@ -750,19 +769,54 @@ namespace GingerCore.Actions
 
         public void EnsureCSVReturnValues(DataTable csvDataTable)
         {
+            EnsureCSVReturnValues(csvDataTable, BuildCSVAddressOutputNames(csvDataTable));
+        }
+
+        private void EnsureCSVReturnValues(DataTable csvDataTable, Dictionary<string, string> addressOutputNames)
+        {
             foreach (DataColumn column in csvDataTable.Columns)
             {
-                if (column.ColumnName == CSVSourceRowNumberColumnName)
+                if (CSVOperations.IsSourceRowNumberColumn(column))
                 {
                     continue;
                 }
 
                 AddCSVReturnValueIfMissing(column.ColumnName);
-                if (PullCellAddress)
+                if (PullCellAddress && addressOutputNames.TryGetValue(column.ColumnName, out string addressOutputName))
                 {
-                    AddCSVReturnValueIfMissing($"{column.ColumnName}_CellAddress");
+                    AddCSVReturnValueIfMissing(addressOutputName);
                 }
             }
+        }
+
+        private static Dictionary<string, string> BuildCSVAddressOutputNames(DataTable csvDataTable)
+        {
+            HashSet<string> usedNames = csvDataTable.Columns
+                .Cast<DataColumn>()
+                .Where(column => !CSVOperations.IsSourceRowNumberColumn(column))
+                .Select(column => column.ColumnName)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            Dictionary<string, string> addressOutputNames = new(StringComparer.OrdinalIgnoreCase);
+            foreach (DataColumn column in csvDataTable.Columns)
+            {
+                if (CSVOperations.IsSourceRowNumberColumn(column))
+                {
+                    continue;
+                }
+
+                string baseName = $"{column.ColumnName}_CellAddress";
+                string candidate = baseName;
+                int suffix = 2;
+                while (!usedNames.Add(candidate))
+                {
+                    candidate = $"{baseName}_{suffix++}";
+                }
+
+                addressOutputNames[column.ColumnName] = candidate;
+            }
+
+            return addressOutputNames;
         }
 
         private void AddCSVReturnValueIfMissing(string parameterName)
@@ -782,12 +836,21 @@ namespace GingerCore.Actions
             }
         }
 
-        private void RemoveStaleCSVOutputValues(DataTable csvDataTable)
+        private void RemoveStaleCSVOutputValues(DataTable csvDataTable, Dictionary<string, string> addressOutputNames)
         {
-            HashSet<string> csvColumns = csvDataTable.Columns
+            HashSet<string> validOutputNames = csvDataTable.Columns
                 .Cast<DataColumn>()
+                .Where(column => !CSVOperations.IsSourceRowNumberColumn(column))
                 .Select(column => column.ColumnName)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            if (PullCellAddress)
+            {
+                foreach (string addressOutputName in addressOutputNames.Values)
+                {
+                    validOutputNames.Add(addressOutputName);
+                }
+            }
 
             for (int index = ReturnValues.Count - 1; index >= 0; index--)
             {
@@ -795,8 +858,15 @@ namespace GingerCore.Actions
                 string parameterName = string.IsNullOrWhiteSpace(returnValue.ParamCalculated)
                     ? returnValue.Param
                     : returnValue.ParamCalculated;
+                string path = string.IsNullOrWhiteSpace(returnValue.PathCalculated)
+                    ? returnValue.Path
+                    : returnValue.PathCalculated;
 
-                if (!csvColumns.Contains(parameterName))
+                bool invalidModePath = SelectAllRows
+                    ? (!int.TryParse(path, out int rowPath) || rowPath < 1 || rowPath > csvDataTable.Rows.Count)
+                    : !string.IsNullOrEmpty(path);
+
+                if (!validOutputNames.Contains(parameterName) || invalidModePath)
                 {
                     ReturnValues.RemoveAt(index);
                 }

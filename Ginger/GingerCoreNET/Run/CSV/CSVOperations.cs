@@ -13,7 +13,17 @@ namespace Amdocs.Ginger.CoreNET.ActionsLib
     /// </summary>
     public sealed class CSVOperations : ICSVOperations
     {
-        private const string SourceRowNumberColumnName = "__GingerCsvSourceRowNumber";
+        public const string SourceRowNumberMetadataKey = "__GingerCsvSourceRowNumber";
+
+        public static bool IsSourceRowNumberColumn(DataColumn column)
+        {
+            return column?.ExtendedProperties.ContainsKey(SourceRowNumberMetadataKey) == true;
+        }
+
+        public static DataColumn GetSourceRowNumberColumn(DataTable table)
+        {
+            return table?.Columns.Cast<DataColumn>().FirstOrDefault(IsSourceRowNumberColumn);
+        }
 
         public DataTable CSVReadData(
             string fileName,
@@ -36,9 +46,12 @@ namespace Amdocs.Ginger.CoreNET.ActionsLib
                 AddRecord(dataTable, records[rowIndex]);
             }
 
+            string metadataColumnName = null;
             if (includeSourceRowNumber)
             {
-                DataColumn sourceRowNumberColumn = dataTable.Columns.Add(SourceRowNumberColumnName, typeof(int));
+                metadataColumnName = GetUniqueMetadataColumnName(dataTable);
+                DataColumn sourceRowNumberColumn = dataTable.Columns.Add(metadataColumnName, typeof(int));
+                sourceRowNumberColumn.ExtendedProperties[SourceRowNumberMetadataKey] = true;
                 for (int rowIndex = 0; rowIndex < dataTable.Rows.Count; rowIndex++)
                 {
                     dataTable.Rows[rowIndex][sourceRowNumberColumn] = headerIndex + 2 + rowIndex;
@@ -51,12 +64,34 @@ namespace Amdocs.Ginger.CoreNET.ActionsLib
                 view.RowFilter = NormalizeFilterOperators(filter);
             }
 
+            DataTable result;
             if (selectAllRows)
             {
-                return view.ToTable();
+                result = view.ToTable();
+            }
+            else
+            {
+                result = view.Count == 0 ? dataTable.Clone() : view.ToTable().AsEnumerable().Take(1).CopyToDataTable();
             }
 
-            return view.Count == 0 ? dataTable.Clone() : view.ToTable().AsEnumerable().Take(1).CopyToDataTable();
+            if (metadataColumnName != null && result.Columns.Contains(metadataColumnName))
+            {
+                result.Columns[metadataColumnName].ExtendedProperties[SourceRowNumberMetadataKey] = true;
+            }
+
+            return result;
+        }
+
+        private static string GetUniqueMetadataColumnName(DataTable dataTable)
+        {
+            string candidate = SourceRowNumberMetadataKey;
+            int suffix = 1;
+            while (dataTable.Columns.Contains(candidate))
+            {
+                candidate = $"{SourceRowNumberMetadataKey}_{suffix++}";
+            }
+
+            return candidate;
         }
 
         public bool CSVWriteData(
@@ -117,14 +152,25 @@ namespace Amdocs.Ginger.CoreNET.ActionsLib
             for (int rowIndex = 0; rowIndex < dataTable.Rows.Count; rowIndex++)
             {
                 int recordIndex = headerIndex + 1 + rowIndex;
-                records[recordIndex] = dataTable.Rows[rowIndex].ItemArray
+                List<string> updatedRecord = dataTable.Rows[rowIndex].ItemArray
                     .Select(value => value?.ToString() ?? string.Empty)
                     .ToList();
+                if (records[recordIndex].Count > updatedRecord.Count)
+                {
+                    updatedRecord.AddRange(records[recordIndex].Skip(updatedRecord.Count));
+                }
+
+                records[recordIndex] = updatedRecord;
             }
 
             string output = string.Join(
                 Environment.NewLine,
                 records.Select(record => string.Join(separator, record.Select(value => Escape(value, separator)))));
+            if (records.Count > 0)
+            {
+                output += Environment.NewLine;
+            }
+
             File.WriteAllText(fileName, output, new UTF8Encoding(false));
             return true;
         }
@@ -251,12 +297,14 @@ namespace Amdocs.Ginger.CoreNET.ActionsLib
             List<string> record = [];
             StringBuilder field = new();
             bool insideQuotes = false;
+            bool recordStarted = false;
 
             for (int index = 0; index < content.Length; index++)
             {
                 char current = content[index];
                 if (current == '"')
                 {
+                    recordStarted = true;
                     if (insideQuotes && index + 1 < content.Length && content[index + 1] == '"')
                     {
                         field.Append('"');
@@ -269,6 +317,7 @@ namespace Amdocs.Ginger.CoreNET.ActionsLib
                 }
                 else if (current == separator && !insideQuotes)
                 {
+                    recordStarted = true;
                     record.Add(field.ToString());
                     field.Clear();
                 }
@@ -281,20 +330,19 @@ namespace Amdocs.Ginger.CoreNET.ActionsLib
 
                     record.Add(field.ToString());
                     field.Clear();
-                    if (record.Any(value => !string.IsNullOrEmpty(value)) || records.Count > 0)
-                    {
-                        records.Add(record);
-                    }
+                    records.Add(record);
 
                     record = [];
+                    recordStarted = false;
                 }
                 else
                 {
+                    recordStarted = true;
                     field.Append(current);
                 }
             }
 
-            if (field.Length > 0 || record.Count > 0)
+            if (recordStarted || field.Length > 0 || record.Count > 0)
             {
                 record.Add(field.ToString());
                 records.Add(record);
