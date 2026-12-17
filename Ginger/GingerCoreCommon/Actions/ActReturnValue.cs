@@ -113,12 +113,6 @@ namespace Amdocs.Ginger.Repository
         private string mSimulatedActual;
         [IsSerializedForLocalRepository]
         public string SimulatedActual { get { return mSimulatedActual; } set { if (mSimulatedActual != value) { mSimulatedActual = value; OnPropertyChanged(Fields.SimulatedActual); } } }
-
-        // Literal value captured from external data (e.g. CSV cells). Serialized like SimulatedActual,
-        // but replayed in simulation mode as-is and never evaluated as a ValueExpression.
-        [IsSerializedForLocalRepository]
-        public string SimulatedActualLiteral { get; set; }
-
         public string mExpected { get; set; }
         [IsSerializedForLocalRepository] // we serializing the field rather than the property, why?
         public string Expected { get { return mExpected; } set { if (mExpected != value) { mExpected = value; OnPropertyChanged(Fields.Expected); } } }
@@ -215,8 +209,8 @@ namespace Amdocs.Ginger.Repository
         {
             get
             {
-                // No need to save to XML if there is no expected value or no StoreToValue and no simulated Actual / literal
-                if (DoNotConsiderAsTemp == false && string.IsNullOrEmpty(Expected) && string.IsNullOrEmpty(StoreToValue) && string.IsNullOrEmpty(SimulatedActual) && string.IsNullOrEmpty(SimulatedActualLiteral))
+                // No need to save to XML if there is no expected value or no StoreToValue and no simulated Actual
+                if (DoNotConsiderAsTemp == false && string.IsNullOrEmpty(Expected) && string.IsNullOrEmpty(StoreToValue) && string.IsNullOrEmpty(SimulatedActual))
                 {
                     return true;
                 }

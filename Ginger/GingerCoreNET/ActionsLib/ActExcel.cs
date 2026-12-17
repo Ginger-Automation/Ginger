@@ -750,14 +750,14 @@ namespace GingerCore.Actions
                 }
 
                 // Persist CSV outputs in BusinessFlow XML without turning them into Expected assertions.
-                // CSV-derived values are stored as literals (never in SimulatedActual) so they are replayed as-is
-                // in simulation mode and are never evaluated as ValueExpressions.
+                // Skip values containing ValueExpression braces so CSV data cannot be evaluated as expressions in simulation mode.
                 foreach (ActReturnValue returnValue in ReturnValues)
                 {
                     if (returnValue.Actual != null)
                     {
-                        returnValue.SimulatedActual = null;
-                        returnValue.SimulatedActualLiteral = returnValue.Actual;
+                        returnValue.SimulatedActual = returnValue.Actual.Contains('{') || returnValue.Actual.Contains('}')
+                            ? null
+                            : returnValue.Actual;
                     }
                 }
 
@@ -884,7 +884,6 @@ namespace GingerCore.Actions
                     {
                         returnValue.Actual = null;
                         returnValue.SimulatedActual = null;
-                        returnValue.SimulatedActualLiteral = null;
                     }
                     else
                     {
