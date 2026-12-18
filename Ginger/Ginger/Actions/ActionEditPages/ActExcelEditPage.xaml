@@ -14,13 +14,20 @@
             <ColumnDefinition Width="60"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition Height="55"/>
-            <RowDefinition Height="55"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Grid.ColumnSpan="3">
-            <Label Style="{StaticResource @InputFieldLabelStyle}">Excel Action:</Label>
+        <StackPanel Grid.Row="0" Grid.ColumnSpan="3" Orientation="Horizontal" VerticalAlignment="Center">
+            <Label Style="{StaticResource @InputFieldLabelStyle}" VerticalAlignment="Center">File Type:</Label>
+            <RadioButton x:Name="rdExcel" Content="Excel" GroupName="FileType" Checked="FileType_Changed" Margin="10,0,15,0" VerticalAlignment="Center"/>
+            <RadioButton x:Name="rdCSV" Content="CSV" GroupName="FileType" Checked="FileType_Changed" VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="3">
+            <Label x:Name="ActionLabel" Style="{StaticResource @InputFieldLabelStyle}">Excel Action:</Label>
             <ComboBox x:Name="ExcelActionComboBox" 
                      
                       SelectionChanged="ExcelActionComboBox_SelectionChanged" 
@@ -28,21 +35,36 @@
                       Width="250" HorizontalAlignment="Left"/>
         </StackPanel>
 
-        <StackPanel Grid.Row="1" Grid.ColumnSpan="2">
-            <Label Style="{StaticResource @InputFieldLabelStyle}">Excel File Path:</Label>
+        <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,0,15,0">
+            <Label x:Name="FilePathLabel" Style="{StaticResource @InputFieldLabelStyle}">Excel File Path:</Label>
             <Actions:UCValueExpression x:Name="ExcelFileNameTextBox" ToolTip="Excel file full/relative path"/>
+            <TextBlock x:Name="FileExtensionErrorTextBlock"
+                       Foreground="Red"
+                       FontSize="11"
+                       Margin="0,2,0,0"
+                       TextWrapping="Wrap"
+                       Visibility="Collapsed"/>
         </StackPanel>
-        <Button x:Name="BrowseExcelButton" Content="Browse" Grid.Row="1" Grid.Column="2" Click="BrowseExcelButton_Click" HorizontalAlignment="Left" VerticalAlignment="Bottom" Style="{StaticResource @InputButtonStyle}" Margin="5,0,5,3"/>
+        <Button x:Name="BrowseExcelButton" Content="Browse" Grid.Row="2" Grid.Column="2" Click="BrowseExcelButton_Click" HorizontalAlignment="Left" VerticalAlignment="Top" Style="{StaticResource @InputButtonStyle}" Margin="5,25,5,0"/>
 
-        <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,2,0">
+        <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,2,0">
 
-            <StackPanel>
+            <StackPanel x:Name="SheetNamePanel">
                 <Label Style="{StaticResource @InputFieldLabelStyle}">Sheet Name:</Label>
                 <DockPanel >
                     <ComboBox x:Name="SheetNamComboBox" SelectionChanged="SheetNamComboBox_SelectionChanged" DropDownOpened="SheetNamComboBox_DropDownOpened" Style="{StaticResource $FlatInputComboBoxStyle}" IsEditable="True" HorizontalAlignment="Stretch" DockPanel.Dock="Left" Width="250"></ComboBox>
                     <Button x:Name="SheetNamVEButton" Content="..." Click="SheetNamVEButton_Click" HorizontalAlignment="Left" DockPanel.Dock="Left" VerticalAlignment="Center" Style="{StaticResource @InputButtonStyle}" Margin="1,0,5,0" Width="30" Height="24"/>
                     <usercontrols:ImageMakerControl x:Name="xLoader" ImageType="Processing" VerticalAlignment="Center" HorizontalAlignment="Left" Visibility="Hidden" DockPanel.Dock="Left" Width="20" Height="20"/>
                 </DockPanel>
+            </StackPanel>
+            <StackPanel x:Name="DelimiterPanel">
+                <Label Style="{StaticResource @InputFieldLabelStyle}">Delimiter:</Label>
+                <ComboBox x:Name="DelimiterComboBox" Width="250" HorizontalAlignment="Left" SelectionChanged="DelimiterComboBox_SelectionChanged" Style="{StaticResource $FlatInputComboBoxStyle}">
+                    <ComboBoxItem Content="Comma (,)" Tag=","/>
+                    <ComboBoxItem Content="Semicolon (;)" Tag=";"/>
+                    <ComboBoxItem Content="Tab" Tag="\t"/>
+                    <ComboBoxItem Content="Pipe (|)" Tag="|"/>
+                </ComboBox>
             </StackPanel>
             <StackPanel x:Name="xRadioDataSelectionPanel" Orientation="Horizontal" Margin="0,10,0,5" Visibility="Collapsed">
                 <RadioButton x:Name="rdByParams" Content="By Parameters" GroupName="DataSelection" Checked="DataSelection_Changed" Margin="0,0,10,0"  />
@@ -57,7 +79,18 @@
 
                 <StackPanel x:Name="xSelectAllRowsSP">
                     <Label Style="{StaticResource @InputFieldLabelStyle}">Select Row(s) Where:</Label>
-                    <Actions:UCValueExpression x:Name="SelectRowsWhereTextBox" Margin="0,0,105,0" ToolTip="[Column Name]=Value OR Cell Address (e.g. A2)"/>
+                    <Grid Margin="0,0,105,0">
+                        <Actions:UCValueExpression x:Name="SelectRowsWhereTextBox"/>
+                        <TextBlock x:Name="CSVWherePlaceholderTextBlock"
+                                   Text="example: columnName='value1' AND (ColumnName='value2' OR ColumnName='value3')"
+                                   Foreground="Gray"
+                                   FontSize="11"
+                                   Margin="5,0,35,0"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   IsHitTestVisible="False"
+                                   Visibility="Collapsed"/>
+                    </Grid>
                     <CheckBox x:Name="SelectAllRows" ToolTip="Select all Rows" HorizontalAlignment="Right" IsChecked="False" Margin="0,-20,0,0" Style="{StaticResource @CheckBoxStyle}">Select All Rows</CheckBox>
                 </StackPanel>
 
@@ -89,14 +122,14 @@
             Visibility="Collapsed"/>
         </StackPanel>
 
-        <GridSplitter x:Name="GridSplitter" ResizeDirection="Columns" Grid.Column="1" Grid.Row="2" Grid.ColumnSpan="2" Width="5" HorizontalAlignment="Left" VerticalAlignment="Stretch" Background="{StaticResource $PrimaryColor_Black}" IsEnabled="False" Margin="0,0,0,0" />
+        <GridSplitter x:Name="GridSplitter" ResizeDirection="Columns" Grid.Column="1" Grid.Row="3" Grid.ColumnSpan="2" Width="5" HorizontalAlignment="Left" VerticalAlignment="Stretch" Background="{StaticResource $PrimaryColor_Black}" IsEnabled="False" Margin="0,0,0,0" />
 
-        <DockPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="5,0,0,0">
+        <DockPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Margin="5,0,0,0">
             <DockPanel DockPanel.Dock="Top">
-                <Label Style="{StaticResource @InputFieldLabelStyle}" DockPanel.Dock="Left">Excel Data:</Label>
+                <Label x:Name="DataLabel" Style="{StaticResource @InputFieldLabelStyle}" DockPanel.Dock="Left">Excel Data:</Label>
                 <Button x:Name="ViewWhereButton"  Style="{StaticResource @InputButtonStyle}" Click="ViewWhereButton_Click" Content="View Filtered Data" DockPanel.Dock="Right" HorizontalAlignment="Right" Width="110" Padding="5,0,5,0" Margin="5,0,5,0" />
                 <Button x:Name="ViewDataButton"  Style="{StaticResource @InputButtonStyle}" Click="ViewDataButton_Click" Content="View All Data" DockPanel.Dock="Right" HorizontalAlignment="Right" Width="90" Padding="5,0,5,0" Margin="5,0,5,0" />
-                <Button x:Name="xOpenExcelButton"  Style="{StaticResource @InputButtonStyle}" Click="xOpenExcelButton_Click" Content="Open Excel" DockPanel.Dock="Right" HorizontalAlignment="Right" Width="80" Padding="5,0,5,0" Margin="5,0,5,0" />
+                <Button x:Name="xOpenExcelButton"  Style="{StaticResource @InputButtonStyle}" Click="xOpenExcelButton_Click" Content="Open File" DockPanel.Dock="Right" HorizontalAlignment="Right" Width="80" Padding="5,0,5,0" Margin="5,0,5,0" />
             </DockPanel>
 
             <TextBlock DockPanel.Dock="Top" Margin="4" FontWeight="Bold" FontSize="10" Foreground="{StaticResource $PrimaryColor_Black}"> 
