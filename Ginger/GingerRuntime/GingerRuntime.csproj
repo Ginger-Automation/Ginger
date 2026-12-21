@@ -40,7 +40,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" />
+		<PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
 		<PackageReference Include="Ginger.ExecuterService.Contracts" Version="2026.3.0" />
 		<PackageReference Include="Microsoft.NETCore.App" Version="2.1.30" />
 		<PackageReference Include="MimeKit" Version="4.15.1" />
@@ -54,7 +54,7 @@
 		<PackageReference Include="System.Resources.Extensions" Version="8.0.0" />
 		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
 		<PackageReference Include="System.Security.Permissions" Version="8.0.0" />
-		<PackageReference Include="System.Text.Json" Version="11.0.1" />
+		<PackageReference Include="System.Text.Json" Version="10.0.16" />
 		<PackageReference Include="System.Text.RegularExpressions" Version="4.3.1" />
 	</ItemGroup>
 
