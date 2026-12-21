@@ -38,6 +38,7 @@ using Ginger.Reports;
 using Ginger.Run.RunSetActions;
 using GingerCore;
 using GingerCore.Actions;
+using GingerCore.Actions.Java;
 using GingerCore.Actions.PlugIns;
 using GingerCore.Actions.WebServices.WebAPI;
 using GingerCore.Activities;
@@ -2298,19 +2299,23 @@ namespace Ginger.Run
                 return;
             }
 
-            if (ActionExecutorType == GingerRunner.eActionExecutorType.RunOnDriver)
+            Agent screenshotAgent = CurrentBusinessFlow.CurrentActivity?.CurrentAgent as Agent;
+            bool isActSendKeys = string.Equals(act.ActionType, "ActSendKeys", StringComparison.Ordinal);
+
+            if (ActionExecutorType == GingerRunner.eActionExecutorType.RunOnDriver
+                || ((isActSendKeys)
+                    && act.TakeScreenShot))
             {
                 if (act.TakeScreenShot || act.Status == Amdocs.Ginger.CoreNET.Execution.eRunStatus.Failed || mGingerRunner.ForceUiScreenshot)
                 {
                     string msg;
                     try
                     {
-                        Agent screenshotAgent = CurrentBusinessFlow.CurrentActivity?.CurrentAgent as Agent;
                         bool javaDesktopScreen = act.WindowsToCapture == Act.eWindowsToCapture.DesktopScreen
                             && (screenshotAgent?.DriverType == Agent.eDriverType.JavaDriver
                                 || screenshotAgent?.DriverType == Agent.eDriverType.PowerBuilder
                                 || screenshotAgent?.DriverType == Agent.eDriverType.WindowsAutomation
-                                || act.Platform == ePlatformType.Windows);
+                                                || act.Platform == ePlatformType.Windows);
 
                         // Java, PowerBuilder, Windows  desktop capture is the monitor that contains the application window.
                         // Other drivers keep the shared desktop capture.
