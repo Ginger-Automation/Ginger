@@ -40,7 +40,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" />
+		<PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
 		<PackageReference Include="Ginger.ExecuterService.Contracts" Version="2026.3.0" />
 		<PackageReference Include="Microsoft.NETCore.App" Version="2.1.30" />
 		<PackageReference Include="MimeKit" Version="4.15.1" />
